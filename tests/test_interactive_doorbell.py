@@ -32,7 +32,7 @@ class InteractiveDoorbellTests(unittest.TestCase):
         s = socket.create_connection((HOST, self.port), timeout=2)
         s.settimeout(2)
         self.addCleanup(s.close)
-        self.assertIn(b"READ ONLY", s.recv(4096))
+        self.welcome = s.recv(4096); self.assertIn(b"READ ONLY", self.welcome)
         return s
 
     def receive_all(self, s):
@@ -117,7 +117,7 @@ class InteractiveDoorbellTests(unittest.TestCase):
         s.sendall(b"0\n")
         s.shutdown(socket.SHUT_WR)
         text = self.receive_all(s)
-        self.assertEqual(text.count("[0] DISCONNECT"), 1)
+        self.assertEqual((self.welcome.decode() + text).count("[0] DISCONNECT"), 1)
         self.assertIn("Disconnected.", text)
 
     def test_interactive_timeout_is_independent(self):

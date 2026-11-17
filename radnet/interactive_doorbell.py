@@ -25,7 +25,7 @@ WELCOME = ("RADNET:// PRIVATE PREVIEW\n"
            "[1] BOARDS  [2] STATUS\n"
            "[3] LOG INFO  [4] RESOURCES\n"
            "[5] DIRECTORY  [6] EMERGENCY\n"
-           "[7] CAPABILITIES  [0] DISCONNECT")
+           "[7] CAPABILITIES\n[0] DISCONNECT\n")
 
 
 def send_text(conn, message, width=None):
