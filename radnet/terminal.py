@@ -300,6 +300,10 @@ def run(db_path, *, ansi=False, input_fn=input, output_fn=print):
         if choice == "0":
             output_fn("Disconnecting. THE NETWORK REMEMBERS.")
             return
+        from .easter_eggs import is_marshmello, goose_message
+        if is_marshmello(choice):
+            output_fn(paint(goose_message(), ansi))
+            continue
         output_fn("")
         if choice == "1":
             interactive_boards(db_path, input_fn, output_fn, ansi)

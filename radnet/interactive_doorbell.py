@@ -15,6 +15,7 @@ from .presentation import render_remote, normalized_width
 from .capability_screen import dashboard, evidence_listing
 from .remote_boards import board_list, post_list, post_detail
 from .remote_log import entries, detail, revisions
+from .easter_eggs import is_marshmello, goose_message
 
 MAX_SELECTIONS = 20
 MAX_DRAIN = 4096
@@ -91,7 +92,9 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT):
                 return
 
             if screen == "main":
-                if choice == "0":
+                if is_marshmello(choice):
+                    send_text(conn, goose_message(), width)
+                elif choice == "0":
                     send_text(conn, "Disconnected.", width)
                     return
                 if choice == "1":
