@@ -97,7 +97,7 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT):
                 elif choice == "0":
                     send_text(conn, "Disconnected.", width)
                     return
-                if choice == "1":
+                elif choice == "1":
                     screen = "boards"
                     body, boards = board_list(db_path)
                     send_text(conn, body, width)

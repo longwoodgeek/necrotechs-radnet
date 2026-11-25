@@ -61,6 +61,8 @@ class GooseTests(unittest.TestCase):
                         chunks.append(chunk)
                 transcript = b"".join(chunks).decode()
                 self.assertIn("HONK!", transcript)
+                self.assertNotIn("Unknown selection.", transcript)
+                self.assertNotIn("No commands executed.", transcript)
                 self.assertIn("Disconnected.", transcript)
                 self.assertEqual(transcript.count("[0] DISCONNECT"), 1)
                 self.assertFalse(db.exists())
