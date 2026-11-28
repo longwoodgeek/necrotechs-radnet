@@ -43,8 +43,9 @@ def read_events(db_path, limit=20):
                 (limit,),
             ).fetchall()
         import json
-        return [(eid, json.loads(envelope)) for eid, envelope in rows], None
-    except (sqlite3.Error, OSError, ValueError, TypeError) as exc:
+        events = [(eid, json.loads(envelope)) for eid, envelope in rows]
+        return [(eid, event) for eid, event in events if isinstance(event, dict)], None
+    except (sqlite3.Error, OSError, ValueError, TypeError, RecursionError) as exc:
         return [], f"Journal unavailable ({type(exc).__name__})."
 
 
@@ -75,7 +76,7 @@ def station_status(db_path):
         "Identity: LOCAL / UNVERIFIED",
         "Federation: NOT IMPLEMENTED",
         "Emergency dispatch: NOT AVAILABLE",
-        error or f"Journal: readable; showing up to {len(events)} recent events",
+        error or f"Journal: readable; {len(events)} most recent events checked (not listed here)",
         "THE NETWORK REMEMBERS",
     ])
 
@@ -89,8 +90,8 @@ def message_boards(db_path):
         return "MESSAGE BOARDS\nNo local messages yet."
     lines = ["MESSAGE BOARDS — RECENT LOCAL EVENTS (UNVERIFIED AUTHORS)"]
     for eid, item in messages:
-        author = str(item.get("author", "unknown")).replace("\n", " ")[:32]
-        body = str(item.get("body", "")).replace("\r", " ").replace("\n", " ")[:180]
+        author = safe_text(item.get("author", "unknown"), 32)
+        body = safe_text(item.get("body", ""), 180)
         lines.append(f"[{str(item.get('local_seq', '?'))}] {author}: {body}")
         lines.append(f"    event {eid[:16]}...")
     return "\n".join(lines)
@@ -161,7 +162,7 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False):
                     body = input_fn("Message (one line, max 4000 chars): ")
                     eid = service.post(selected["id"], author, title, body)
                     output_fn(f"Posted locally: {eid[:16]}...")
-                    page_num = 1
+                    page_num = service.pages(selected["id"])   # the page the new post is on
                 elif command.isdecimal() and 1 <= int(command) <= len(items):
                     item = items[int(command) - 1]
                     output_fn(f"\n{safe_text(item['title'], 100)}")

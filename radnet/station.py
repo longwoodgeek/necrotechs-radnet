@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import unicodedata
 import uuid
 
 SCHEMA = 1
@@ -19,7 +20,8 @@ def _validate(data):
     if station_id != data["station_id"]:
         raise StationError("station ID must be canonical")
     label = data.get("label")
-    if not isinstance(label, str) or not 1 <= len(label) <= 64 or any(ord(c) < 32 or ord(c) == 127 for c in label):
+    if (not isinstance(label, str) or not 1 <= len(label) <= 64 or not label.strip()
+            or any(unicodedata.category(c) in ("Cc", "Cf", "Cs") for c in label)):
         raise StationError("invalid station label")
     if set(data) != {"schema", "station_id", "label"}:
         raise StationError("unexpected station identity fields")

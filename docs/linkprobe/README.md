@@ -14,7 +14,7 @@ python tools/linkprobe.py summarize evidence/synthetic-lp001.csv
 python -m unittest discover -s tests -v
 ```
 
-The generator creates a unique run ID, UTC labels, synthetic ACK/RTT fields, and an evidence CSV with a companion JSON containing its SHA-256. It refuses to overwrite either output file. Fixed seeds reproduce simulated outcomes, not timestamps or run IDs. Simulation RTT is a modeled number; it is **not** measured by waiting on a network. The summary intentionally omits goodput when the source CSV lacks a verified monotonic run duration.
+The generator creates a unique run ID, UTC labels, synthetic ACK/RTT fields, and an evidence CSV with a companion JSON containing its SHA-256. It refuses to overwrite either output file. Fixed seeds reproduce simulated outcomes, not timestamps or run IDs. Simulation RTT is a modeled number; it is **not** measured by waiting on a network. The summary intentionally omits goodput when no run duration is known. A simulation reports paced goodput on its own synthetic clock (probes back to back, each taking its modeled RTT, or the timeout when lost), and its timestamps follow that clock. `summarize` takes a measured duration with `--elapsed-s`. Output names are appended, never replaced: `--output run.v1` writes `run.v1.csv` and `run.v1.json`.
 
 ## Evidence contract (schema v1)
 
