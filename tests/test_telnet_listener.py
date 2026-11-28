@@ -212,6 +212,7 @@ class LoopbackTests(unittest.TestCase):
 
     def start(self, **options):
         options.setdefault("log", self.logs.append)
+        options.setdefault("settle", 0.05)
         self.server = RadnetServer(("127.0.0.1", 0), self.db, **options)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         return self.server.server_address
@@ -232,7 +233,7 @@ class LoopbackTests(unittest.TestCase):
         return bytes(data)
 
     def test_modem_style_call(self):
-        address = self.start(ansi=True)
+        address = self.start(ansi=True, settle=0.6)
         with socket.create_connection(address, timeout=5) as sock:
             opening = self.read_until(sock, bytes([IAC, WILL, OPT_SGA]))
             self.assertIn(bytes([IAC, WILL, OPT_ECHO]), opening)
@@ -278,6 +279,46 @@ class LoopbackTests(unittest.TestCase):
             sock.sendall(b"1\r\nn\r\n")
             self.assertIn(b"Posting is disabled", self.read_until(sock, b"Posting is disabled"))
         self.assertFalse(Path(self.db).exists())
+
+    @staticmethod
+    def keys(*lines):
+        return "".join(line + "\r\n" for line in lines).encode("ascii")
+
+    def test_log_reads_do_not_write(self):
+        address = self.start()
+        with socket.create_connection(address, timeout=5) as sock:
+            self.read_until(sock, b"SELECT > ")
+            sock.sendall(self.keys("3", "1", "0", "4", "radio", "0", "2"))
+            self.assertIn(b"Posting is disabled", self.read_until(sock, b"Posting is disabled"))
+        self.assertFalse(Path(self.db).exists())
+        Boards(self.db).create_board("General", "op")
+        before = len(Boards(self.db).events())
+        with socket.create_connection(address, timeout=5) as sock:
+            self.read_until(sock, b"SELECT > ")
+            sock.sendall(self.keys("3", "1", "0", "4", "radio", "0", "0", "1", "1", "0", "0", "0"))
+            self.assertIn(b"REMEMBERS.", self.read_until(sock, b"REMEMBERS."))
+        self.assertEqual(len(Boards(self.db).events()), before)
+
+    def test_concurrent_posting_sessions(self):
+        Boards(self.db).create_board("General", "op")
+        address = self.start(allow_posting=True)
+        done = []
+
+        def poster(name):
+            with socket.create_connection(address, timeout=10) as sock:
+                self.read_until(sock, b"SELECT > ")
+                posts = [line for i in range(5) for line in ("n", name, f"t{i}", "body")]
+                sock.sendall(self.keys("1", "1", *posts, "0", "0", "0"))
+                done.append(b"REMEMBERS." in self.read_until(sock, b"REMEMBERS.", timeout=10))
+
+        threads = [threading.Thread(target=poster, args=(n,)) for n in ("a", "b", "c")]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(done, [True, True, True])
+        kinds = [event["kind"] for _, event in Boards(self.db).events()]
+        self.assertEqual(kinds.count("board.message"), 15)
 
 
 if __name__ == "__main__":

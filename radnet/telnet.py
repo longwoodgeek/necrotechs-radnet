@@ -275,7 +275,7 @@ class RadnetServer(socketserver.ThreadingTCPServer):
 
     def __init__(self, address, db_path, *, allow_posting=False, encoding="utf-8",
                  idle_timeout=300.0, max_sessions=4, max_line=4096, ansi=True,
-                 modem_link=True, log=None):
+                 modem_link=True, log=None, settle=0.6):
         self.db_path = db_path
         self.allow_posting = allow_posting
         self.encoding = encoding
@@ -283,6 +283,7 @@ class RadnetServer(socketserver.ThreadingTCPServer):
         self.max_line = max_line
         self.ansi = ansi
         self.modem_link = modem_link
+        self.settle = settle
         self.log = log or (lambda message: print(message, file=sys.stderr, flush=True))
         self.slots = threading.BoundedSemaphore(max_sessions)
         super().__init__(address, SessionHandler)
@@ -305,7 +306,7 @@ class SessionHandler(socketserver.BaseRequestHandler):
                                 modem_link=server.modem_link)
         server.log(f"radnet serve: session opened from {peer}")
         try:
-            session.open()
+            session.open(settle=server.settle)
             policy = SessionPolicy(remote=True, allow_posting=server.allow_posting,
                                    allow_export=False, link=lambda: session.link)
             run(server.db_path,

@@ -42,6 +42,10 @@ class EventStore:
             raise ValueError("parents must be unique SHA-256 identifiers")
         # Local sequence is an ordering of receipt, NOT proof of causal or wall-clock order.
         with self.db:
+            # Take the write lock before reading MAX(received_seq), so two connections
+            # (for example two listener sessions) cannot allocate the same sequence.
+            if not self.db.in_transaction:   # CaptainsLog takes it itself before validating
+                self.db.execute("BEGIN IMMEDIATE")
             seq = self.db.execute("SELECT COALESCE(MAX(received_seq), 0)+1 FROM events").fetchone()[0]
             envelope = {"schema": 1, "kind": kind, "author": author, "body": body, "parents": sorted(parents), "local_seq": seq}
             eid = event_id(envelope)
