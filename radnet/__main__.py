@@ -27,12 +27,18 @@ def main():
         from .terminal import run
         run(args.db, ansi=sys.stdout.isatty() and not args.plain)
         return
-    store = EventStore(args.db)
+    from .core import JournalError
+    try:
+        # Only post may create a journal; list and verify open an existing one read-only.
+        store = EventStore(args.db, readonly=args.command != "post")
+    except JournalError as exc:
+        raise SystemExit(f"{args.command}: {exc}")
     try:
         if args.command == "post":
             print(store.append("message.create", args.author, args.body, args.parent))
         elif args.command == "list":
-            print(json.dumps(store.list(), indent=2, ensure_ascii=False))
+            # ASCII escapes keep stored control or bidi characters from reaching the terminal raw.
+            print(json.dumps(store.list(), indent=2, ensure_ascii=True))
         elif args.command == "verify":
             bad = store.verify()
             print("Local content-hash check: " + ("PASS" if not bad else "FAIL"))

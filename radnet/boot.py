@@ -14,7 +14,14 @@ def render_boot(db_path: str) -> str:
         try:
             with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
                 ok = db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
-                journal = "[ OK ] Existing SQLite journal readable" if ok else "[FAIL] SQLite integrity check failed"
+                has_events = db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
+                if not ok:
+                    journal = "[FAIL] SQLite integrity check failed"
+                elif not has_events:
+                    journal = "[FAIL] SQLite file is not a RadNet journal (no events table)"
+                else:
+                    journal = "[ OK ] Existing SQLite journal readable"
         except (sqlite3.Error, OSError):
             journal = "[FAIL] Existing SQLite journal unavailable"
     else:

@@ -13,7 +13,7 @@ Use the same database path on every launch to retrieve existing messages. The te
 
 Select `[1] MESSAGE BOARDS`, `[N] New board`, supply an author label and title, select the board, then `[N] New post`. Select a numbered message to read it and answer `y` to reply. `[>]` and `[<]` page through messages; `[0]` returns. Replies preserve their parent event ID but appear in the same chronological list, not a threaded tree. Legacy CLI `message.create` events remain in the journal; the interactive board browser displays `board.message` events only.
 
-Inputs are limited to 100 characters for board/post titles, 32 for authors and 4000 for bodies; there are up to 100 boards. Control characters are rejected or sanitized for display. These input/page limits are **not a total resource bound**: current views scan the local journal, so memory and latency grow with it. Captain's Log, resources and network directory remain placeholders.
+Inputs are limited to 100 characters for board/post titles, 32 for authors and 4000 for bodies; there are up to 100 boards. Control and format characters (C0, DEL, C1 and bidi overrides) are rejected on input and sanitized for display. These input/page limits are **not a total resource bound**: current views scan the local journal, so memory and latency grow with it. Captain's Log, resources and network directory remain placeholders.
 
 ## Validation and presentation regression
 
