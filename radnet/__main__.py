@@ -27,7 +27,22 @@ def main():
     serve.add_argument("--max-sessions", type=int, default=4, help="concurrent sessions (1..32)")
     serve.add_argument("--plain", action="store_true", help="disable ANSI colors for every session")
     serve.add_argument("--no-modem-link", action="store_true", help="refuse the LFD3K-LINK report (telnet option 90)")
+    bridge = sub.add_parser("bridge", help="offline board bundle export/import (AXIS connector)")
+    bridge.add_argument("action", choices=("export", "import"))
+    bridge.add_argument("file", help="bundle path (export never overwrites)")
+    bridge.add_argument("--station", help="station identity file (default: radnet-station.json beside --db)")
     args = p.parse_args()
+    if args.command == "bridge":
+        from .bridge import BridgeError, export_bundle, import_bundle
+        try:
+            if args.action == "export":
+                result = export_bundle(args.db, args.file, args.station)
+            else:
+                result = import_bundle(args.db, args.file, args.station)
+        except (BridgeError, OSError, UnicodeError) as exc:
+            raise SystemExit(f"bridge {args.action} failed: {exc}")
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return
     if args.command == "serve":
         from .telnet import serve as run_server
         if not 1 <= args.port <= 65535 or not 1 <= args.max_sessions <= 32 or not 5 <= args.idle_timeout <= 86400:
