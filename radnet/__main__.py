@@ -18,7 +18,25 @@ def main():
     sub.add_parser("boot", help="display the RadNet startup diagnostics")
     terminal = sub.add_parser("terminal", help="run local BBS terminal with local posting")
     terminal.add_argument("--plain", action="store_true", help="disable ANSI colors")
+    serve = sub.add_parser("serve", help="opt-in TCP/telnet listener for the terminal (LFD3K-SM modem callers)")
+    serve.add_argument("--bind", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=2323, help="TCP port (default 2323)")
+    serve.add_argument("--allow-posting", action="store_true", help="let remote sessions post (default read-only)")
+    serve.add_argument("--encoding", choices=("utf-8", "cp437", "ascii"), default="utf-8")
+    serve.add_argument("--idle-timeout", type=float, default=300.0, help="seconds before an idle session is closed")
+    serve.add_argument("--max-sessions", type=int, default=4, help="concurrent sessions (1..32)")
+    serve.add_argument("--plain", action="store_true", help="disable ANSI colors for every session")
+    serve.add_argument("--no-modem-link", action="store_true", help="refuse the LFD3K-LINK report (telnet option 90)")
     args = p.parse_args()
+    if args.command == "serve":
+        from .telnet import serve as run_server
+        if not 1 <= args.port <= 65535 or not 1 <= args.max_sessions <= 32 or not 5 <= args.idle_timeout <= 86400:
+            p.error("port 1..65535, max-sessions 1..32, idle-timeout 5..86400")
+        run_server(args.db, args.bind, args.port, allow_posting=args.allow_posting,
+                   encoding=args.encoding, idle_timeout=args.idle_timeout,
+                   max_sessions=args.max_sessions, ansi=not args.plain,
+                   modem_link=not args.no_modem_link)
+        return
     if args.command == "boot":
         print(render_boot(args.db))
         return
