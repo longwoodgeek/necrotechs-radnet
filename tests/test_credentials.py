@@ -65,3 +65,55 @@ class TestCredentials(unittest.TestCase):
         try:
             self.assertEqual(m.db.execute('SELECT member_uuid FROM credentials_v1').fetchone()[0],self.f)
         finally: m.close()
+
+    def test_verify_correct(self):
+        self.c.enroll(self.f,self.p)
+        self.assertTrue(self.c.verify(self.f,self.p))
+    def test_verify_wrong(self):
+        self.c.enroll(self.f,self.p)
+        self.assertFalse(self.c.verify(self.f,self.p+'wrong'))
+    def test_verify_unknown(self):
+        self.assertFalse(self.c.verify(str(uuid.uuid4()),self.p))
+        self.assertFalse(self.c.verify('imaginary',self.p))
+    def test_verify_goose(self):
+        self.assertFalse(self.c.verify(self.m.register_system(-1,'Goose'),self.p))
+    def test_verify_missing(self):
+        self.assertFalse(self.c.verify(self.f,self.p))
+    def test_verify_locked_founder(self):
+        self.c.enroll(self.f,self.p); self.m.lock(self.f)
+        self.assertFalse(self.c.verify(self.f,self.p))
+    def test_verify_suspended(self):
+        a=self.m.allocate('one','One'); self.c.enroll(a,self.p); self.m.suspend(a)
+        self.assertFalse(self.c.verify(a,self.p))
+    def test_verify_revoked(self):
+        a=self.m.allocate('one','One'); self.c.enroll(a,self.p); self.m.revoke(a)
+        self.assertFalse(self.c.verify(a,self.p))
+    def test_verify_busy(self):
+        from radnet.credentials import _SLOT
+        self.c.enroll(self.f,self.p)
+        self.assertTrue(_SLOT.acquire(blocking=False))
+        try: self.assertFalse(self.c.verify(self.f,self.p))
+        finally: _SLOT.release()
+    def test_verify_lock_during_hash(self):
+        from unittest.mock import patch
+        self.c.enroll(self.f,self.p)
+        def changed(password,salt):
+            result=derive(password,salt); self.m.lock(self.f); return result
+        with patch('radnet.credentials.derive',side_effect=changed):
+            self.assertFalse(self.c.verify(self.f,self.p))
+    def test_verify_removed_during_hash(self):
+        from unittest.mock import patch
+        self.c.enroll(self.f,self.p)
+        def changed(password,salt):
+            result=derive(password,salt)
+            with self.m.transaction():
+                self.m.db.execute('DELETE FROM credentials_v1 WHERE member_uuid=?',(self.f,))
+            return result
+        with patch('radnet.credentials.derive',side_effect=changed):
+            self.assertFalse(self.c.verify(self.f,self.p))
+    def test_verify_malformed_record(self):
+        self.c.enroll(self.f,self.p)
+        with self.m.transaction():
+            self.m.db.execute('DROP TRIGGER credential_immutable_v1')
+            self.m.db.execute('UPDATE credentials_v1 SET salt=? WHERE member_uuid=?',('x'*32,self.f))
+        self.assertFalse(self.c.verify(self.f,self.p))

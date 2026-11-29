@@ -1,5 +1,6 @@
 """C1 credential storage; trusted local API, not a remote authentication boundary."""
 import hashlib
+import sqlite3
 import secrets
 import threading
 from .members import MemberError, uid, now
@@ -65,3 +66,32 @@ class Credentials:
                 raise MemberError('Credential already exists')
             self.db.execute('INSERT INTO credentials_v1 VALUES(?,?,?,?,?)',
                             (member,'scrypt-v1',salt,digest,now()))
+
+    def _verification_record(self, member):
+        return self.db.execute("""SELECT c.algorithm,c.salt,c.digest,c.created_at
+            FROM credentials_v1 c JOIN identities i USING(member_uuid)
+            JOIN member_profiles p USING(member_uuid)
+            WHERE c.member_uuid=? AND i.identity_type='human'
+            AND i.account_status='active' AND i.security_locked=0
+            AND p.login_name IS NOT NULL""", (uid(member),)).fetchone()
+
+    def verify(self, member, password):
+        """Trusted local verification only; no session or authorization grant."""
+        try:
+            row = self._verification_record(member)
+            if row is None:
+                return False
+            algorithm, salt, digest, created_at = tuple(row)
+            if (algorithm != 'scrypt-v1' or type(salt) is not bytes
+                    or len(salt) != 32 or type(digest) is not bytes
+                    or len(digest) != 32 or not isinstance(created_at, str)
+                    or not created_at):
+                return False
+            candidate = derive(password, salt)
+            if not secrets.compare_digest(candidate, digest):
+                return False
+            with self.members.transaction():
+                current = self._verification_record(member)
+                return current is not None and tuple(current) == tuple(row)
+        except (MemberError, sqlite3.Error, ValueError, MemoryError, OverflowError):
+            return False
