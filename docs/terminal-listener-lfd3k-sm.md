@@ -65,12 +65,12 @@ The report says what the modem claims about its own link. It is not a measuremen
   - A Wi-Fi forward call (`ATDT RADNET`, `CONNECT WIFI TCP`): the modem negotiated option 90, and Station Status showed `kind=wifi tier=WIFI`. The menus, reading a post, the read-only refusal and `NO CARRIER` on disconnect all behaved as expected.
   - Two PC modems over the LFD3K-SM simulator's UDP "SimNet" radio, the answering one bridged into this listener: `CONNECT LORA SF5 BW500 62500/ARQ/LZ`, and Station Status showed `kind=radio tier=SF5 bps=62500`. The same menu walk passed. This is a simulated radio channel, not RF.
 - **Real hardware, Wi-Fi (2026-11-28):** a Heltec V4 running LFD3K-SM dialed the listener over the LAN. Option 90 was negotiated and Station Status showed `kind=wifi tier=WIFI`. The menus, reading a post, the read-only refusal and `NO CARRIER` worked.
-- **Real LoRa radio call (2026-11-28, operator-observed, indoor, one run):**
-  - **Setup:** a Heltec V3 running LFD3K-SM dialed a Heltec V4 running LFD3K-SM over 915 MHz LoRa. The V4 had `AT+FWD`/`AT+PUB` set to this listener on the LAN and `ATS0=1`, nothing saved.
+- **Real LoRa radio call (2026-11-28, one clean run, observed through serial and listener logs):**
+  - **Setup:** a Heltec V3 running LFD3K-SM dialed a Heltec V4 running LFD3K-SM over LoRa. The frequency was not read back from the radios. The V4 had `AT+FWD`/`AT+PUB` set to this listener on the LAN and `ATS0=1`, nothing saved.
   - **Connect:** `CONNECT LORA SF10 BW500 3906/ARQ/LZ` about 1.5 s after dialing.
   - **Station Status over the air:** `kind=radio tier=SF10 bps=3906 snr=11.5 rssi=-37`.
   - **Plain text:** below the 7031 bps cutoff, the session got plain text without ANSI color, as designed.
   - **Menu walk:** Message Boards, a board, a post, both posting attempts refused (read-only listener), then Disconnect and `NO CARRIER`. That took about 15 s.
-  - **Earlier calls:** they also connected and bridged, with the link retraining between SF7 and SF10. They were cut short by unrelated software on the dialing host that shared the V3's serial port; that was paused for the clean run.
-  - **Not a range, throughput, reliability or regulatory result:** one indoor run, distance not measured, modem-reported link figures.
+  - **Earlier calls:** they also connected and bridged, with the link retraining between SF7 and SF10. Three earlier calls did not complete the menu walk. Other software on the dialing host was sharing the V3's serial port during the first two: the second ended after an `ATH` the test did not send, and why the first ended is unknown because its dialing-side log was lost. That software was paused for the third call, which ended when the test script timed out waiting for a prompt it had already consumed, and for the clean run.
+  - **Not a range, throughput, reliability or regulatory result:** one clean run out of four calls, location and distance not recorded, modem-reported link figures.
 - No range, throughput, reliability or regulatory claim is made here.
