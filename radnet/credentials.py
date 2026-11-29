@@ -95,3 +95,30 @@ class Credentials:
                 return current is not None and tuple(current) == tuple(row)
         except (MemberError, sqlite3.Error, ValueError, MemoryError, OverflowError):
             return False
+
+    def replace_password(self, member, current_password, new_password):
+        """Atomic local password change; no recovery or lock clearing."""
+        try:
+            row = self._verification_record(member)
+            if row is None:
+                return False
+            algorithm, salt, digest, created_at = tuple(row)
+            if (algorithm != 'scrypt-v1' or type(salt) is not bytes
+                    or len(salt) != 32 or type(digest) is not bytes
+                    or len(digest) != 32 or not isinstance(created_at, str)
+                    or not created_at):
+                return False
+            if not secrets.compare_digest(derive(current_password, salt), digest):
+                return False
+            new_salt = secrets.token_bytes(32)
+            new_digest = derive(new_password, new_salt)
+            with self.members.transaction():
+                current = self._verification_record(member)
+                if current is None or tuple(current) != tuple(row):
+                    return False
+                self.db.execute('DELETE FROM credentials_v1 WHERE member_uuid=?', (member,))
+                self.db.execute('INSERT INTO credentials_v1 VALUES(?,?,?,?,?)',
+                                (member, 'scrypt-v1', new_salt, new_digest, now()))
+            return True
+        except (MemberError, sqlite3.Error, ValueError, MemoryError, OverflowError):
+            return False

@@ -117,3 +117,71 @@ class TestCredentials(unittest.TestCase):
             self.m.db.execute('DROP TRIGGER credential_immutable_v1')
             self.m.db.execute('UPDATE credentials_v1 SET salt=? WHERE member_uuid=?',('x'*32,self.f))
         self.assertFalse(self.c.verify(self.f,self.p))
+
+    def test_replace_correct(self):
+        self.c.enroll(self.f,self.p)
+        self.assertTrue(self.c.replace_password(self.f,self.p,self.p+' new'))
+    def test_replace_old_rejected(self):
+        self.c.enroll(self.f,self.p)
+        self.assertTrue(self.c.replace_password(self.f,self.p,self.p+' new'))
+        self.assertFalse(self.c.verify(self.f,self.p))
+    def test_replace_new_accepted(self):
+        self.c.enroll(self.f,self.p)
+        self.assertTrue(self.c.replace_password(self.f,self.p,self.p+' new'))
+        self.assertTrue(self.c.verify(self.f,self.p+' new'))
+    def test_replace_wrong(self):
+        self.c.enroll(self.f,self.p); before=tuple(self.row(self.f))
+        self.assertFalse(self.c.replace_password(self.f,self.p+' wrong',self.p+' new'))
+        self.assertEqual(tuple(self.row(self.f)),before)
+    def test_replace_invalid_new(self):
+        self.c.enroll(self.f,self.p); before=tuple(self.row(self.f))
+        self.assertFalse(self.c.replace_password(self.f,self.p,'HONK'))
+        self.assertEqual(tuple(self.row(self.f)),before)
+    def test_replace_locked_founder(self):
+        self.c.enroll(self.f,self.p); self.m.lock(self.f)
+        before=tuple(self.row(self.f))
+        self.assertFalse(self.c.replace_password(self.f,self.p,self.p+' new'))
+        self.assertEqual(tuple(self.row(self.f)),before)
+        self.assertEqual(self.m.get(self.f)['security_locked'],1)
+    def test_replace_suspended(self):
+        a=self.m.allocate('one','One'); self.c.enroll(a,self.p); self.m.suspend(a)
+        before=tuple(self.row(a))
+        self.assertFalse(self.c.replace_password(a,self.p,self.p+' new'))
+        self.assertEqual(tuple(self.row(a)),before)
+    def test_replace_revoked(self):
+        a=self.m.allocate('one','One'); self.c.enroll(a,self.p); self.m.revoke(a)
+        self.assertFalse(self.c.replace_password(a,self.p,self.p+' new'))
+        self.assertIsNone(self.row(a))
+    def test_replace_system(self):
+        a=self.m.register_system(-1,'Goose')
+        self.assertFalse(self.c.replace_password(a,self.p,self.p+' new'))
+        self.assertIsNone(self.row(a))
+    def test_replace_rollback(self):
+        self.c.enroll(self.f,self.p); before=tuple(self.row(self.f))
+        with self.m.transaction():
+            self.m.db.execute("CREATE TRIGGER fail_replace BEFORE INSERT ON credentials_v1 BEGIN SELECT RAISE(ABORT,'test failure'); END")
+        self.assertFalse(self.c.replace_password(self.f,self.p,self.p+' new'))
+        self.assertEqual(tuple(self.row(self.f)),before)
+        self.assertTrue(self.c.verify(self.f,self.p))
+    def test_replace_stale(self):
+        from unittest.mock import patch
+        self.c.enroll(self.f,self.p)
+        other=Members(self.path,self.station)
+        self.addCleanup(other.close)
+        def changed(password,salt):
+            result=derive(password,salt)
+            if password==self.p+' new':
+                with other.transaction():
+                    other.db.execute('DELETE FROM credentials_v1 WHERE member_uuid=?',(self.f,))
+                    other.db.execute('INSERT INTO credentials_v1 VALUES(?,?,?,?,?)',(self.f,'scrypt-v1',bytes(32),derive(self.p+' other',bytes(32)),'other'))
+            return result
+        with patch('radnet.credentials.derive',side_effect=changed):
+            self.assertFalse(self.c.replace_password(self.f,self.p,self.p+' new'))
+        self.assertTrue(self.c.verify(self.f,self.p+' other'))
+    def test_replace_identity_preserved(self):
+        self.c.enroll(self.f,self.p)
+        self.m.recognize(self.f,'test','Test','Citation',self.f)
+        before=self.m.get(self.f); awards=self.m.recognitions(self.f)
+        self.assertTrue(self.c.replace_password(self.f,self.p,self.p+' new'))
+        self.assertEqual(self.m.get(self.f),before)
+        self.assertEqual(self.m.recognitions(self.f),awards)
