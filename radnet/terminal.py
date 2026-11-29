@@ -8,6 +8,7 @@ import sqlite3
 from contextlib import closing
 import sys
 import unicodedata
+from .colors import colorize_status
 
 BANNER = """+----------------------------------------------+
 |          N E C R O T E C H S                 |
@@ -17,7 +18,7 @@ BANNER = """+----------------------------------------------+
 
 MENU = """[1] MESSAGE BOARDS       [2] STATION STATUS
 [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
-[5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION\n[7] CAPABILITY REGISTRY
 [0] DISCONNECT"""
 
 # ANSI is optional; plain mode remains readable on minimal terminals.
@@ -145,12 +146,15 @@ def page(choice, db_path, policy=None):
         return "COMMUNITY RESOURCES\nComing soon. No external resources have been verified."
     if choice == "5":
         return "NETWORK DIRECTORY\nNot connected. No peers or routes are being discovered."
+    if choice == "7":
+        from .capability_screen import dashboard
+        return dashboard(db_path)
     if choice == "6":
         return ("EMERGENCY INFORMATION\n"
                 "PROTOTYPE ONLY — NOT AN EMERGENCY SERVICE.\n"
                 "This terminal cannot request, confirm, or dispatch assistance.\n"
                 "For immediate danger, use your local emergency services.")
-    return "Unknown command. Choose 0 through 6."
+    return "Unknown command. Choose 0 through 7."
 
 
 
@@ -359,13 +363,27 @@ def run(db_path, *, ansi=False, input_fn=input, output_fn=print, policy=None):
         if choice == "0":
             output_fn("Disconnecting. THE NETWORK REMEMBERS.")
             return
+        from .easter_eggs import is_marshmello, goose_message
+        if is_marshmello(choice):
+            output_fn(paint(goose_message(), ansi))
+            continue
         output_fn("")
         if choice == "1":
             interactive_boards(db_path, input_fn, output_fn, ansi, policy)
         elif choice == "3":
             interactive_log(db_path, input_fn, output_fn, policy)
+        elif choice == "7":
+            from .capability_screen import evidence_listing
+            output_fn(page(choice, db_path, policy))
+            try:
+                selection = input_fn("CAPABILITY:// > ").strip()
+            except (EOFError, KeyboardInterrupt):
+                output_fn("\nCapability console closed.")
+                return
+            if selection == "1":
+                output_fn(evidence_listing(db_path))
         else:
-            output_fn(paint(page(choice, db_path, policy), ansi))
+            output_fn(colorize_status(page(choice, db_path, policy), ansi=ansi) if choice == "2" else paint(page(choice, db_path, policy), ansi))
 
 
 if __name__ == "__main__":
