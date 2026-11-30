@@ -1,0 +1,159 @@
+HOST_APP_STOPPED inactive
+[   0.12] << ESP-ROM:esp32s3-20210327
+[   0.12] << Build:Mar 27 2021
+[   0.12] << rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   0.12] << SPIWP:0xee
+[   0.12] << mode:DIO, clock div:1
+[   0.12] << load:0x3fce2830,len:0x5d4
+[   0.12] << load:0x403c8700,len:0x4
+[   0.12] << load:0x403c8704,len:0xb8c
+[   0.12] << load:0x403cb700,len:0x267c
+[   0.12] << entry 0x403c8874
+[   6.23] << ESP-ROM:esp32s3-20210327
+[   6.23] << Build:Mar 27 2021
+[   6.23] << rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   6.23] << Saved PC:0x403761dd
+[   6.23] << SPIWP:0xee
+[   6.23] << mode:DIO, clock div:1
+[   6.23] << load:0x3fce2830,len:0x5d4
+[   6.23] << load:0x403c8700,len:0x4
+[   6.23] << load:0x403c8704,len:0xb8c
+[   6.23] << load:0x403cb700,len:0x267c
+[   6.23] << entry 0x403c8874
+[   6.63] << ⁿ
+[   8.53] >> AT
+[   8.63] << AT
+[   8.63] << OK
+[   9.53] >> ATDT AXISMODEM-V4
+[   9.63] << ATDT AXISMODEM-V4
+[   9.63] << DIALING AXISMODEM-V4
+[   9.63] << RINGING
+[  10.53] << TRAINING SNR -9.8 dB
+[  11.03] << CONNECT LORA SF10 BW500 3906/ARQ/LZ
+[  11.03] ok waiting for 'CONNECT'
+[  11.83] << +----------------------------------------------+
+[  11.83] << |          N E C R O T E C H S                 |
+[  11.83] << |                 R A D N E T                  |
+[  11.83] << |           THE NETWORK REMEMBERS              |
+[  11.93] << +----------------------------------------------+
+[  12.33] << RADNET BBS v0.5-dev // REMOTE SESSION // READ-ONLY
+[  12.33] << AUTHORS UNVERIFIED // No authentication or authorization.
+[  12.33] << This system is experimental. No federation or emergency dispatch.
+[  12.33] << [
+[  12.43] << 1] MESSAGE BOARDS  
+[  12.73] <<      [2] STATION STATUS
+[  12.73] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  12.73] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  12.73] << [0] DISCONNECT
+[  12.73] << RADNET:// SELECT > 
+[  12.73] ok waiting for 'SELECT >'
+[  12.73] >> 2
+[  13.24] << 2
+[  13.74] << NECROTECHS RADNET // STATION STATUS v0.5
+[  13.74] << Station identity: NOT CONFIGURED
+[  13.74] << IDENTIFICATION: NOT CONFIGURED
+[  13.74] << DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)
+[  13.74] << NETWORK CONNECTI
+[  14.14] << VITY: NOT VERIFIED
+[  14.14] << Mode: LOCAL DEVELOPMENT / REMOTE SESSION / READ-ONLY
+[  14.14] << Transport: TCP/TELNET SESSION (this connection only; no federation)
+[  14.14] << Caller link (modem-reported, unverified): kind=radio mode
+[  14.64] << m=AXISMODEM-V4 tier=SF10 bps=3906 snr=11.5 rssi=-37 retrains=0 lz=1.0
+[  14.64] << Identity: LOCAL / UNVERIFIED
+[  14.64] << Federation: NOT IMPLEMENTED
+[  14.64] << Emergency dispatch: NOT AVAILABLE
+[  14.64] << Journal: readable; showing up to 
+[  15.04] << 2 recent events
+[  15.04] << THE NETWORK REMEMBERS
+[  15.04] << [1] MESSAGE BOARDS       [2] STATION STATUS
+[  15.04] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  15.04] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  15.04] << [0] DISCONN
+[  15.24] << ECT
+[  15.24] << RADNET:// SELECT > 
+[  15.24] ok waiting for 'SELECT >'
+[  15.24] >> 1
+[  15.74] << 1
+[  16.14] << BOARD CONSOLE // AUTHORS UNVERIFIED // NO FEDERATION // READ-ONLY
+[  16.14] << BOARDS:
+[  16.14] << [1] Field reports
+[  16.14] << [N] New board  [0] Return
+[  16.14] << BOARD:// > 
+[  16.54] ok waiting for 'BOARD:// >'
+[  16.54] >> 1
+[  16.94] << 1
+[  17.34] << Field reports // PAGE 1
+[  17.34] << [1] LP-008 - Longwood
+[  17.34] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  17.34] << POSTS:// > 
+[  17.74] ok waiting for 'POSTS:// >'
+[  17.74] >> 1
+[  18.54] << 1
+[  18.54] << LP-008
+[  18.54] << By Longwood [UNVERIFIED]
+[  18.54] << ten probes acked
+[  18.54] << Field reports // PAGE 1
+[  18.54] << [1] LP-008 - Longwood
+[  18.54] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  18.54] << POSTS:// > 
+[  18.94] ok waiting for 'ten probes acked'
+[  18.94] ok waiting for 'POSTS:// >'
+[  18.94] >> n
+[  19.74] << n
+[  19.74] << Posting is disabled on this connection (read-only listener).
+[  19.74] << Field reports // PAGE 1
+[  19.74] << [1] LP-008 - Longwood
+[  19.74] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  19.74] << POSTS:// > 
+[  20.15] ok waiting for 'Posting is disabled'
+[  20.15] >> 0
+[  20.75] << 0
+[  20.75] << BOARDS:
+[  20.75] << [1] Field reports
+[  20.75] << [N] New board  [0] Return
+[  20.75] << BOARD:// > 
+[  21.15] ok waiting for 'BOARD:// >'
+[  21.15] >> N
+[  21.85] << N
+[  21.85] << Posting is disabled on this connection (read-only listener).
+[  21.85] << BOARDS:
+[  21.85] << [1] Field reports
+[  21.85] << [N] New board  [0] Return
+[  21.85] << BOARD:// > 
+[  22.25] ok waiting for 'Posting is disabled'
+[  22.25] >> 0
+[  23.05] << 0
+[  23.05] << [1] MESSAGE BOARDS       [2] STATION STATUS
+[  23.05] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  23.05] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  23.05] << [0] DISCONNECT
+[  23.05] << RADNET:// SELECT > 
+[  23.45] ok waiting for 'SELECT >'
+[  23.45] >> 0
+[  23.95] << 0
+[  23.95] << Disconnecting. THE NETWORK REMEMBERS.
+[  24.05] << NO CARRIER
+[  24.45] ok waiting for 'NO CARRIER'
+[  24.45] >> AT&V
+[  24.55] << AT&V
+[  24.55] << E1 V1 NAME AXISMODEM-V3
+[  24.55] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=022 S31=001 S32=000
+[  24.55] << TX POWER S30=22 dBm at the antenna
+[  24.55] << RADIO OK
+[  24.55] << WIFI AP ON AXISMODEM-V3  STA <ssid>
+[  24.55] << PWSHOW 0
+[  24.55] << PUB NONE
+[  24.55] << FWD 0
+[  24.55] << BEACON ON
+[  24.55] << DIR 2
+[  24.55] << MODE LFD3K-SM
+[  24.55] << VOICE 0 0
+[  24.55] << STACK FREE 4720
+[  24.55] << HEAP MIN 116104
+[  24.55] << TIER NONE
+[  24.55] << RETRAINS NONE
+[  24.55] << LZ ON RATIO 1.1
+[  24.55] << LINK OFF
+[  24.55] << OK
+v3 exit=0
+HOST_APP_RESTARTED active

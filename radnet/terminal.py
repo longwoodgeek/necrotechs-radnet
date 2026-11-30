@@ -1,4 +1,8 @@
-"""Local RadNet BBS prototype with development posting. No sockets, accounts or shell execution."""
+"""Local RadNet BBS prototype with development posting. No accounts or shell execution.
+
+This module opens no sockets. The optional listener in telnet.py drives the same
+menus over TCP with a SessionPolicy that limits what a remote session may do."""
+from dataclasses import dataclass
 from pathlib import Path
 import sqlite3
 from contextlib import closing
@@ -22,8 +26,31 @@ GREEN = "\x1b[32m"
 RESET = "\x1b[0m"
 
 
+@dataclass
+class SessionPolicy:
+    """What one terminal session may do. The local console keeps every feature."""
+    remote: bool = False
+    allow_posting: bool = True
+    allow_export: bool = True
+    link: object = None   # callable returning the modem link report dict, or None
+
+
+LOCAL = SessionPolicy()
+POSTING_DISABLED = "Posting is disabled on this connection (read-only listener)."
+
+
 def paint(message, ansi=False):
+    if callable(ansi):
+        ansi = ansi()
     return f"{GREEN}{message}{RESET}" if ansi else message
+
+
+def origin_label(origin):
+    """Short display label for an imported record's origin network."""
+    if not origin:
+        return ""
+    network = safe_text(str(origin).split(":", 1)[0], 16).upper()
+    return f" [via {network}, unverified]"
 
 
 def safe_text(value, limit=180):
@@ -49,8 +76,9 @@ def read_events(db_path, limit=20):
         return [], f"Journal unavailable ({type(exc).__name__})."
 
 
-def station_status(db_path):
+def station_status(db_path, policy=None):
     from .station import load, StationError
+    policy = policy or LOCAL
     events, error = read_events(db_path)
     identity_path = Path(db_path).parent / "radnet-station.json"
     identification = "NOT CONFIGURED"
@@ -65,14 +93,25 @@ def station_status(db_path):
     except StationError:
         identification = "INVALID / UNREADABLE"
         station_lines = ["Station identity: INVALID / UNREADABLE"]
+    if policy.remote:
+        from .telnet import describe_caller, describe_link
+        link = policy.link() if callable(policy.link) else None
+        transport = ["Transport: TCP/TELNET SESSION (this connection only; no federation)",
+                     "Caller: " + describe_caller(link),
+                     describe_link(link)]
+        mode = ("Mode: LOCAL DEVELOPMENT / REMOTE SESSION / "
+                + ("POSTING ENABLED" if policy.allow_posting else "READ-ONLY"))
+    else:
+        transport = ["Transport: NOT CONNECTED"]
+        mode = "Mode: LOCAL DEVELOPMENT / LOCAL POSTING ENABLED"
     return "\n".join([
         "NECROTECHS RADNET // STATION STATUS v0.5",
         *station_lines,
         "IDENTIFICATION: " + identification,
         "DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)",
         "NETWORK CONNECTIVITY: NOT VERIFIED",
-        "Mode: LOCAL DEVELOPMENT / LOCAL POSTING ENABLED",
-        "Transport: NOT CONNECTED",
+        mode,
+        *transport,
         "Identity: LOCAL / UNVERIFIED",
         "Federation: NOT IMPLEMENTED",
         "Emergency dispatch: NOT AVAILABLE",
@@ -97,11 +136,11 @@ def message_boards(db_path):
     return "\n".join(lines)
 
 
-def page(choice, db_path):
+def page(choice, db_path, policy=None):
     if choice == "1":
         return message_boards(db_path)
     if choice == "2":
-        return station_status(db_path)
+        return station_status(db_path, policy)
     if choice == "3":
         return "CAPTAIN'S LOG\nLocal append-only archive; select 3 in the interactive terminal."
     if choice == "4":
@@ -110,6 +149,9 @@ def page(choice, db_path):
         return "NETWORK DIRECTORY\nNot connected. No peers or routes are being discovered."
     if choice == "7":
         from .capability_screen import dashboard
+        if policy is not None and policy.remote:
+            link = policy.link() if callable(policy.link) else None
+            return dashboard(db_path, remote=True, link=link)
         return dashboard(db_path)
     if choice == "6":
         return ("EMERGENCY INFORMATION\n"
@@ -120,22 +162,30 @@ def page(choice, db_path):
 
 
 
-def interactive_boards(db_path, input_fn, output_fn, ansi=False):
+def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
     """Local development board browser and posting console."""
     from .boards import Boards, BoardError
+    policy = policy or LOCAL
     service = Boards(db_path)
-    output_fn("LOCAL BOARD CONSOLE // AUTHORS UNVERIFIED // NO NETWORK")
+    if policy.remote:
+        output_fn("BOARD CONSOLE // AUTHORS UNVERIFIED // NO FEDERATION"
+                  + ("" if policy.allow_posting else " // READ-ONLY"))
+    else:
+        output_fn("LOCAL BOARD CONSOLE // AUTHORS UNVERIFIED // NO NETWORK")
     while True:
         try:
             boards = service.boards()
             output_fn("\nBOARDS:")
             for number, board in enumerate(boards, 1):
-                output_fn(f"[{number}] {safe_text(board['title'], 100)}")
+                output_fn(f"[{number}] {safe_text(board['title'], 100)}{origin_label(board.get('origin'))}")
             output_fn("[N] New board  [0] Return")
             choice = input_fn("BOARD:// > ").strip().lower()
             if choice == "0":
                 return
             if choice == "n":
+                if not policy.allow_posting:
+                    output_fn(POSTING_DISABLED)
+                    continue
                 author = input_fn("Author (unverified): ")
                 title = input_fn("New board title: ")
                 eid = service.create_board(title, author)
@@ -159,6 +209,8 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False):
                     page_num += 1
                 elif command == "<" and page_num > 1:
                     page_num -= 1
+                elif command == "n" and not policy.allow_posting:
+                    output_fn(POSTING_DISABLED)
                 elif command == "n":
                     author = input_fn("Author (unverified): ")
                     title = input_fn("Title: ")
@@ -169,9 +221,11 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False):
                 elif command.isdecimal() and 1 <= int(command) <= len(items):
                     item = items[int(command) - 1]
                     output_fn(f"\n{safe_text(item['title'], 100)}")
-                    output_fn(f"By {safe_text(item['author'], 32)} [UNVERIFIED]")
+                    output_fn(f"By {safe_text(item['author'], 32)} [UNVERIFIED]{origin_label(item.get('origin'))}")
+                    if item.get("parent_missing"):
+                        output_fn("(A reply to a message this station has not received.)")
                     output_fn(safe_text(item["body"], 4000))
-                    if input_fn("Reply? [y/N] ").strip().lower() == "y":
+                    if policy.allow_posting and input_fn("Reply? [y/N] ").strip().lower() == "y":
                         author = input_fn("Author (unverified): ")
                         body = input_fn("Reply (one line): ")
                         service.post(selected["id"], author, "Re: " + safe_text(item["title"], 95), body, parent=item["id"])
@@ -203,8 +257,9 @@ def display_log(record, output_fn):
         output_fn(safe_text(line, 4100))
 
 
-def interactive_log(db_path, input_fn, output_fn):
+def interactive_log(db_path, input_fn, output_fn, policy=None):
     from .captains_log import CaptainsLog, LogError
+    policy = policy or LOCAL
     service = CaptainsLog(db_path)
 
     def ask(prompt, limit):
@@ -251,6 +306,10 @@ def interactive_log(db_path, input_fn, output_fn):
                 return
             if choice == '1':
                 pages(service.browse)
+            elif choice in ('2', '6') and not policy.allow_posting:
+                output_fn(POSTING_DISABLED)
+            elif choice == '5' and not policy.allow_export:
+                output_fn('Export is disabled on remote connections.')
             elif choice == '2':
                 author, title, body, metadata = fields()
                 eid = service.create(author, title, body, **metadata)
@@ -283,12 +342,20 @@ def interactive_log(db_path, input_fn, output_fn):
             output_fn(f'Log operation rejected: {safe_text(exc)}')
 
 
-def run(db_path, *, ansi=False, input_fn=input, output_fn=print):
-    """Run an interactive local session; never executes OS commands."""
+def run(db_path, *, ansi=False, input_fn=input, output_fn=print, policy=None):
+    """Run an interactive session; never executes OS commands."""
+    policy = policy or LOCAL
     output_fn(paint(BANNER, ansi))
-    output_fn("RADNET BBS v0.5-dev // LOCAL DEVELOPMENT // LOCAL POSTING ENABLED")
+    if policy.remote:
+        output_fn("RADNET BBS v0.5-dev // REMOTE SESSION // "
+                  + ("POSTING ENABLED" if policy.allow_posting else "READ-ONLY"))
+    else:
+        output_fn("RADNET BBS v0.5-dev // LOCAL DEVELOPMENT // LOCAL POSTING ENABLED")
     output_fn("AUTHORS UNVERIFIED // No authentication or authorization.")
-    output_fn("This system is experimental. No network or emergency dispatch.")
+    if policy.remote:
+        output_fn("This system is experimental. No federation or emergency dispatch.")
+    else:
+        output_fn("This system is experimental. No network or emergency dispatch.")
     while True:
         output_fn("")
         output_fn(paint(MENU, ansi))
@@ -306,12 +373,12 @@ def run(db_path, *, ansi=False, input_fn=input, output_fn=print):
             continue
         output_fn("")
         if choice == "1":
-            interactive_boards(db_path, input_fn, output_fn, ansi)
+            interactive_boards(db_path, input_fn, output_fn, ansi, policy)
         elif choice == "3":
-            interactive_log(db_path, input_fn, output_fn)
+            interactive_log(db_path, input_fn, output_fn, policy)
         elif choice == "7":
             from .capability_screen import evidence_listing
-            output_fn(page(choice, db_path))
+            output_fn(page(choice, db_path, policy))
             try:
                 selection = input_fn("CAPABILITY:// > ").strip()
             except (EOFError, KeyboardInterrupt):
@@ -320,7 +387,7 @@ def run(db_path, *, ansi=False, input_fn=input, output_fn=print):
             if selection == "1":
                 output_fn(evidence_listing(db_path))
         else:
-            output_fn(colorize_status(page(choice, db_path), ansi=ansi) if choice == "2" else paint(page(choice, db_path), ansi))
+            output_fn(colorize_status(page(choice, db_path, policy), ansi=ansi) if choice == "2" else paint(page(choice, db_path, policy), ansi))
 
 
 if __name__ == "__main__":

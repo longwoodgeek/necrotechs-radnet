@@ -1,0 +1,83 @@
+HOST_APP_STOPPED inactive
+[   0.19] << ESP-ROM:esp32s3-20210327
+[   0.19] << Build:Mar 27 2021
+[   0.19] << rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   0.19] << SPIWP:0xee
+[   0.19] << mode:DIO, clock div:1
+[   0.19] << load:0x3fce2830,len:0x5d4
+[   0.19] << load:0x403c8700,len:0x4
+[   0.19] << load:0x403c8704,len:0xb8c
+[   0.19] << load:0x403cb700,len:0x267c
+[   0.19] << entry 0x403c8874
+[   6.20] << ESP-ROM:esp32s3-20210327
+[   6.20] << Build:Mar 27 2021
+[   6.20] << rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   6.20] << Saved PC:0x403761dd
+[   6.20] << SPIWP:0xee
+[   6.20] << mode:DIO, clock div:1
+[   6.20] << load:0x3fce2830,len:0x5d4
+[   6.20] << load:0x403c8700,len:0x4
+[   6.20] << load:0x403c8704,len:0xb8c
+[   6.20] << load:0x403cb700,len:0x267c
+[   6.20] << entry 0x403c8874
+[   6.70] << ⁿ
+[   8.61] >> AT
+[   8.71] << AT
+[   8.71] << OK
+[   9.61] >> ATDT AXISMODEM-V4
+[   9.71] << ATDT AXISMODEM-V4
+[   9.71] << DIALING AXISMODEM-V4
+[   9.71] << RINGING
+[  10.61] << TRAINING SNR -9.3 dB
+[  11.11] << CONNECT LORA SF10 BW500 3906/ARQ/LZ
+[  11.11] ok waiting for 'CONNECT'
+[  11.91] << +----------------------------------------------+
+[  11.91] << |          N E C R O T E C H S                 |
+[  11.91] << |                 R A D N E T                  |
+[  11.91] << |           THE NETWORK REMEMBERS              |
+[  12.01] << +----------------------------------------------+
+[  12.42] << RADNET BBS v0.5-dev // REMOTE SESSION // READ-ONLY
+[  12.42] << AUTHORS UNVERIFIED // No authentication or authorization.
+[  12.42] << This system is experimental. No federation or emergency dispatch.
+[  12.42] << [1] MESSAGE BOARDS  
+[  12.82] <<      [2] STATION STATUS
+[  12.82] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  12.82] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  12.82] << [0] DISCONNECT
+[  12.82] << RADNET:// SELECT > 
+[  12.82] ok waiting for 'SELECT >'
+[  12.82] >> 2
+[  13.32] << 2
+[  13.82] << NECROTECHS RADNET // STATION STATUS v0.5
+[  13.82] << Station identity: NOT CONFIGURED
+[  13.82] << IDENTIFICATION: NOT CONFIGURED
+[  13.82] << DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)
+[  13.82] << NETWORK CONNECTI
+[  14.22] << VITY: NOT VERIFIED
+[  14.22] << Mode: LOCAL DEVELOPMENT / REMOTE SESSION / READ-ONLY
+[  14.22] << Transport: TCP/TELNET SESSION (this connection only; no federation)
+[  14.22] << Caller link (modem-reported, unverified): kind=radio mode
+[  14.72] << m=AXISMODEM-V4 tier=SF10 bps=3906 snr=11.5 rssi=-37 retrains=0 lz=1.0
+[  14.72] << Identity: LOCAL / UNVERIFIED
+[  14.72] << Federation: NOT IMPLEMENTED
+[  14.72] << Emergency dispatch: NOT AVAILABLE
+[  14.72] << Journal: readable; showing up to 
+[  15.12] << 2 recent events
+[  15.12] << THE NETWORK REMEMBERS
+[  15.12] << [1] MESSAGE BOARDS       [2] STATION STATUS
+[  15.12] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  15.12] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  15.12] << [0] DISCONN
+[  15.32] << ECT
+[  15.32] << RADNET:// SELECT > 
+[  15.32] ok waiting for 'SELECT >'
+[  15.32] >> 1
+[  16.02] << 1
+[  16.02] << BOARD CONSOLE // AUTHORS UNVERIFIED // NO FEDERATION // READ-ONLY
+[  16.02] << BOARDS:
+[  16.02] << [1] Field reports
+[  16.02] << [N] New board  [0] Return
+[  16.02] << BOARD:// > 
+[  76.51] TIMEOUT waiting for 'BOARD:// >'
+v3 exit=1
+HOST_APP_RESTARTED active

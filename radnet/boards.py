@@ -5,6 +5,9 @@ from contextlib import closing
 from pathlib import Path
 from .core import EventStore
 
+ORIGIN_LIMIT = 220
+
+
 class BoardError(ValueError):
     pass
 
@@ -34,21 +37,28 @@ class Boards:
         for eid, event in self.events():
             if event.get("kind") == "board.create":
                 try:
-                    title = json.loads(event["body"])["title"]
+                    data = json.loads(event["body"])
+                    title = data["title"]
                     if isinstance(title, str) and 0 < len(title) <= 100:
-                        result.append({"id": eid, "title": title})
+                        origin = data.get("origin")
+                        result.append({"id": eid, "title": title,
+                                       "origin": origin if isinstance(origin, str) else None})
                 except (ValueError, KeyError, TypeError):
                     continue
         return result[:100]
 
-    def create_board(self, title, author):
+    def create_board(self, title, author, origin=None):
+        """origin: portable reference of a board imported from another network (bridge.py)."""
         title = bounded(title, "title", 100)
         author = bounded(author, "author", 32)
         if len(self.boards()) >= 100:
             raise BoardError("Board limit reached")
+        record = {"title": title}
+        if origin is not None:
+            record["origin"] = bounded(origin, "origin", ORIGIN_LIMIT)
         store = EventStore(self.path)
         try:
-            return store.append("board.create", author, json.dumps({"title": title}))
+            return store.append("board.create", author, json.dumps(record))
         finally:
             store.close()
 
@@ -64,15 +74,20 @@ class Boards:
             try:
                 data = json.loads(event["body"])
                 if data.get("board_id") == board_id:
+                    origin = data.get("origin")
                     messages.append({"id": eid, "author": event.get("author", "?"),
                                      "title": data["title"], "body": data["body"],
-                                     "parent": data.get("parent")})
+                                     "parent": data.get("parent"),
+                                     "origin": origin if isinstance(origin, str) else None,
+                                     "parent_missing": bool(data.get("parent_origin")) and not data.get("parent")})
             except (ValueError, KeyError, TypeError):
                 continue
         start = (page - 1) * 10
         return messages[start:start + 10]
 
-    def post(self, board_id, author, title, body, parent=None):
+    def post(self, board_id, author, title, body, parent=None, origin=None, parent_origin=None):
+        """origin/parent_origin: portable references for posts imported by bridge.py.
+        parent_origin without parent records a reply whose parent this station lacks."""
         author = bounded(author, "author", 32)
         title = bounded(title, "title", 100)
         body = bounded(body, "body", 4000)
@@ -89,6 +104,10 @@ class Boards:
             except (ValueError, TypeError) as exc:
                 raise BoardError("Invalid reply target") from exc
         payload = {"board_id": board_id, "title": title, "body": body, "parent": parent}
+        if origin is not None:
+            payload["origin"] = bounded(origin, "origin", ORIGIN_LIMIT)
+        if parent_origin is not None:
+            payload["parent_origin"] = bounded(parent_origin, "parent origin", ORIGIN_LIMIT)
         store = EventStore(self.path)
         try:
             return store.append("board.message", author, json.dumps(payload, ensure_ascii=False),
