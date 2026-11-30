@@ -1,0 +1,5 @@
+radnet serve: listening on <lan-address>:2323 (read-only, no authentication)
+radnet serve: WARNING: not bound to loopback. Anyone who can reach this address can read this journal.
+radnet serve: session opened from <lan-address>
+radnet serve: caller <lan-address> CONNECTED / WI-FI MODEM (MODEM-REPORTED)
+radnet serve: session closed from <lan-address> (wifi)
