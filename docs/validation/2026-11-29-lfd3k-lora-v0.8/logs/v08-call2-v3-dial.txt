@@ -1,0 +1,245 @@
+HOST_APP_STOPPED inactive 2026-11-29T19:09:50-05:00
+[   0.10] << ESP-ROM:esp32s3-20210327
+[   0.10] << Build:Mar 27 2021
+[   0.10] << rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   0.10] << SPIWP:0xee
+[   0.10] << mode:DIO, clock div:1
+[   0.10] << load:0x3fce2830,len:0x5d4
+[   0.10] << load:0x403c8700,len:0x4
+[   0.10] << load:0x403c8704,len:0xb8c
+[   0.10] << load:0x403cb700,len:0x267c
+[   0.10] << entry 0x403c8874
+[   6.21] << ESP-ROM:esp32s3-20210327
+[   6.21] << Build:Mar 27 2021
+[   6.21] << rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   6.21] << Saved PC:0x403761dd
+[   6.21] << SPIWP:0xee
+[   6.21] << mode:DIO, clock div:1
+[   6.21] << load:0x3fce2830,len:0x5d4
+[   6.21] << load:0x403c8700,len:0x4
+[   6.21] << load:0x403c8704,len:0xb8c
+[   6.21] << load:0x403cb700,len:0x267c
+[   6.21] << entry 0x403c8874
+[   6.71] << ⁿ
+[   8.51] >> AT
+[   8.61] << AT
+[   8.61] << OK
+[   9.52] >> AT&V
+[   9.62] << AT&V
+[   9.62] << E1 V1 NAME AXISMODEM-V3
+[   9.62] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=022 S31=001 S32=000
+[   9.62] << TX POWER S30=22 dBm at the antenna
+[   9.62] << RADIO OK
+[   9.62] << WIFI AP ON AXISMODEM-V3  STA <ssid>
+[   9.62] << PWSHOW 0
+[   9.62] << PUB NONE
+[   9.62] << FWD 0
+[   9.62] << BEACON ON
+[   9.62] << DIR 2
+[   9.62] << MODE LFD3K-SM
+[   9.62] << VOICE 0 0
+[   9.62] << STACK FREE 4720
+[   9.62] << HEAP MIN 120792
+[   9.62] << TIER NONE
+[   9.62] << RETRAINS NONE
+[   9.62] << LZ OFF RATIO 1.0
+[   9.62] << LINK OFF
+[   9.62] << OK
+[  10.52] ok waiting for 'NAME AXISMODEM-V3'
+[  10.52] >> ATDT AXISMODEM-V4
+[  10.62] << ATDT AXISMODEM-V4
+[  10.62] << DIALING AXISMODEM-V4
+[  10.62] << RINGING
+[  11.52] << TRAINING SNR -8.3 dB
+[  12.02] << CONNECT LORA SF10 BW500 3906/ARQ/LZ
+[  12.02] ok waiting for 'CONNECT'
+[  12.82] << +----------------------------------------------+
+[  12.82] << |          N E C R O T E C H S                 |
+[  12.82] << |                 R A D N E T                  |
+[  12.82] << |           THE NETWORK REMEMBERS              |
+[  12.92] << +----------------------------------------------+
+[  13.32] << RADNET BBS v0.5-dev // REMOTE SESSION // READ-ONLY
+[  13.32] << AUTHORS UNVERIFIED // No authentication or authorization.
+[  13.32] << This system is experimental. No federation or emergency dispatch.
+[  13.32] << [1] MESSAGE BOARDS  
+[  13.72] <<      [2] STATION STATUS
+[  13.72] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  13.72] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  13.72] << [7] CAPABILITY REGISTRY
+[  13.72] << [0] DISCONNECT
+[  13.72] << RADNET:// SELECT > 
+[  13.72] ok waiting for 'SELECT >'
+[  13.72] >> 2
+[  14.22] << 2
+[  14.72] << NECROTECHS RADNET // STATION STATUS v0.5
+[  14.72] << Station identity: NOT CONFIGURED
+[  14.72] << IDENTIFICATION: NOT CONFIGURED
+[  14.72] << DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)
+[  14.72] << NETWORK CONNECTI
+[  15.12] << VITY: NOT VERIFIED
+[  15.12] << Mode: LOCAL DEVELOPMENT 
+[  15.22] << / REMOTE SESSION / READ-ONLY
+[  15.22] << Transport: TCP/TELNET SESSION (this connection only; no federation)
+[  15.22] << Caller link (modem-reported, unverified): kind=radio mode
+[  15.62] << m=AXISMODEM-V4 tier=SF10 bps=3906 snr=12.3 rssi=-36 retrains=0 lz=1.0
+[  15.63] << Identity: LOCAL / UNVERIFIED
+[  15.63] << Federation: NOT IMPLEMENTED
+[  15.63] << Emergency dispatch: NOT AVAILABLE
+[  15.63] << Journal: readable; showing up to 
+[  16.03] << 4 recent events
+[  16.03] << THE NETWORK REMEMBERS
+[  16.03] << [1] MESSAGE BOARDS       [2] STATION STATUS
+[  16.03] << [3] CAPTAIN'S LOG     
+[  16.13] <<    [4] COMMUNITY RESOURCES
+[  16.13] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  16.13] << [7] CAPABIL
+[  16.33] << ITY REGISTRY
+[  16.33] << [0] DISCONNECT
+[  16.33] << RADNET:// SELECT > 
+[  16.73] ok waiting for 'SELECT >'
+[  16.73] >> 7
+[  17.43] << 7
+[  17.43] << RADNET:// CAPABILITY REGISTRY
+[  17.43] << LOCAL / UNVERIFIED
+[  17.43] << NO LIVE HARDWARE PROBES
+[  17.43] << LOCAL ARCHIVE        LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[  17.43] << MESSAGE BOARDS       LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[  17.43] << CAP
+[  17.83] << TAIN'S LOG        LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[  17.83] << STATION IDENTITY     SEE STATION STATUS
+[  17.83] << RETICULUM            NOT VERIFIED
+[  17.83] << LORA TRANSPORT       NOT CONNECTED
+[  17.83] << FEDERATION           NOT IMPLEMENT
+[  18.03] << ED
+[  18.03] << EVIDENCE RECORDS: 0
+[  18.03] << LIVE VERIFICATION: NONE
+[  18.03] << [1] VIEW CAPABILITY EVIDENCE
+[  18.03] << [0] RETURN
+[  18.03] << CAPABILITY:// > 
+[  18.43] ok waiting for 'CAPABILITY:// >'
+[  18.43] >> 0
+[  19.23] << 0
+[  19.23] << [1] MESSAGE BOARDS       [2] STATION STATUS
+[  19.23] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  19.23] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  19.23] << [7] CAPABILITY REGISTRY
+[  19.23] << [0] DISCONNECT
+[  19.23] << RADNET:
+[  19.33] << // SELECT > 
+[  19.73] ok waiting for 'SELECT >'
+[  19.73] >> 1
+[  20.53] << 1
+[  20.53] << BOARD CONSOLE // AUTHORS UNVERIFIED // NO FEDERATION // READ-ONLY
+[  20.53] << BOARDS:
+[  20.53] << [1] Field reports
+[  20.53] << [2] AXIS Net [via AXIS, unverified]
+[  20.53] << [N] New board  [0] Return
+[  20.53] << BOARD:// > 
+[  20.93] ok waiting for 'BOARD:// >'
+[  20.93] >> 1
+[  21.63] << 1
+[  21.63] << Field reports // PAGE 1
+[  21.63] << [1] LP-008 - Longwood
+[  21.63] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  21.63] << POSTS:// > 
+[  22.04] ok waiting for 'POSTS:// >'
+[  22.04] >> 1
+[  22.44] << 1
+[  22.94] << LP-008
+[  22.94] << By Longwood [UNVERIFIED]
+[  22.94] << ten probes acked
+[  22.94] << Field reports // PAGE 1
+[  22.94] << [1] LP-008 - Longwood
+[  22.94] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  22.94] << POSTS:// > 
+[  23.34] ok waiting for 'ten probes acked'
+[  23.34] ok waiting for 'POSTS:// >'
+[  23.34] >> n
+[  23.74] << n
+[  24.24] << Posting is disabled on this connection (read-only listener).
+[  24.24] << Field reports // PAGE 1
+[  24.24] << [1] LP-008 - Longwood
+[  24.24] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  24.24] << POSTS:// > 
+[  24.64] ok waiting for 'Posting is disabled'
+[  24.64] >> 0
+[  25.34] << 0
+[  25.34] << BOARDS:
+[  25.34] << [1] Field reports
+[  25.34] << [2] AXIS Net [via AXIS, unverified]
+[  25.34] << [N] New board  [0] Return
+[  25.34] << BOARD:// > 
+[  25.74] ok waiting for 'BOARD:// >'
+[  25.74] >> 2
+[  26.24] << 2
+[  26.44] << AXIS Net // PAGE 1
+[  26.44] << [1] Bridged post - tester
+[  26.44] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  26.44] << POSTS:// > 
+[  26.84] ok waiting for 'POSTS:// >'
+[  26.84] >> 1
+[  27.14] << 1
+[  27.44] << Bridged post
+[  27.44] << By tester [UNVERIFIED] [via AXIS, unverified]
+[  27.44] << imported copy
+[  27.44] << AXIS Net // PAGE 1
+[  27.44] << [1] Bridged post - tester
+[  27.44] << [N] New post  [>] Next  [<] Previous  [0] Boards
+[  27.44] << POSTS:// > 
+[  27.84] ok waiting for 'via AXIS, unverified'
+[  27.84] ok waiting for 'POSTS:// >'
+[  27.84] >> 0
+[  28.15] << 0
+[  28.45] << BOARDS:
+[  28.45] << [1] Field reports
+[  28.45] << [2] AXIS Net [via AXIS, unverified]
+[  28.45] << [N] New board  [0] Return
+[  28.45] << BOARD:// > 
+[  28.85] ok waiting for 'BOARD:// >'
+[  28.85] >> N
+[  29.15] << N
+[  29.45] << Posting is disabled on this connection (read-only listener).
+[  29.45] << BOARDS:
+[  29.45] << [1] Field reports
+[  29.45] << [2] AXIS Net [via AXIS, unverified]
+[  29.45] << [N] New board  [0] Return
+[  29.45] << BOARD:// > 
+[  29.85] ok waiting for 'Posting is disabled'
+[  29.85] >> 0
+[  30.15] << 0
+[  30.45] << <ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[  30.45] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  30.45] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  30.45] << [7] CAPABILITY REGISTRY
+[  30.45] << [0] DISCONNECT<ESC>[0m
+[  30.45] << R
+[  30.55] << ADNET:// SELECT > 
+[  30.95] ok waiting for 'SELECT >'
+[  30.95] >> 0
+[  31.35] << 0
+[  31.35] << Disconnecting. THE NETWORK REMEMBERS.
+[  31.35] << NO CARRIER
+[  31.95] ok waiting for 'NO CARRIER'
+[  31.95] >> AT&V
+[  32.05] << AT&V
+[  32.05] << E1 V1 NAME AXISMODEM-V3
+[  32.05] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=022 S31=001 S32=000
+[  32.05] << TX POWER S30=22 dBm at the antenna
+[  32.05] << RADIO OK
+[  32.05] << WIFI AP ON AXISMODEM-V3  STA <ssid>
+[  32.05] << PWSHOW 0
+[  32.05] << PUB NONE
+[  32.05] << FWD 0
+[  32.05] << BEACON ON
+[  32.05] << DIR 2
+[  32.05] << MODE LFD3K-SM
+[  32.05] << VOICE 0 0
+[  32.05] << STACK FREE 4720
+[  32.05] << HEAP MIN 117884
+[  32.05] << TIER NONE
+[  32.05] << RETRAINS LORA SF9 BW500 7031
+[  32.05] << LZ ON RATIO 1.1
+[  32.05] << LINK OFF
+[  32.05] << OK
+v3 exit=0
+HOST_APP_RESTARTED active stopped for 36 s

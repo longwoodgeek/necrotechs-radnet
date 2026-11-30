@@ -1,0 +1,24 @@
+[   0.55] >> AT
+[   0.66] << I (205) esp_image: segment 4: paddr=0004f688 vaddr=40374364 sizeAT
+[   0.66] << OK
+[   1.63] >> AT&V
+[   1.74] << AT&V
+[   1.74] << E1 V1 NAME AXISMODEM-V4
+[   1.74] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=002 S31=001 S32=000
+[   1.74] << TX POWER S30=2 dBm chip, about 14 dBm out
+[   1.74] << RADIO OK
+[   1.74] << WIFI AP ON AXISMODEM-V4  STA <ssid>
+[   1.74] << PWSHOW 0
+[   1.74] << PUB NONE
+[   1.74] << FWD 0
+[   1.74] << BEACON ON
+[   1.74] << DIR 2
+[   1.74] << MODE LFD3K-SM
+[   1.74] << VOICE 0 0
+[   1.74] << STACK FREE 4520
+[   1.74] << HEAP MIN 119676
+[   1.74] << TIER NONE
+[   1.74] << RETRAINS NONE
+[   1.74] << LZ OFF RATIO 1.0
+[   1.74] << LINK OFF
+[   1.74] << OK
