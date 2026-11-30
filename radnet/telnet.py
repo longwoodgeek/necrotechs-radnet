@@ -71,6 +71,22 @@ def describe_link(link):
     return "Caller link (modem-reported, unverified): " + " ".join(parts)
 
 
+def describe_caller(link):
+    """How the caller of this session is connected, in a few words. Only a modem
+    report can say radio or Wi-Fi, so those are marked as modem-reported."""
+    kind = (link or {}).get("kind")
+    if kind not in ("radio", "wifi"):
+        return "CONNECTED / TCP"
+    parts = ["LORA" if kind == "radio" else "WI-FI MODEM"]
+    if kind == "radio":
+        if "tier" in link:
+            parts.append(link["tier"])
+        bps = link_bps(link)
+        if bps is not None:
+            parts.append(f"{bps} BPS")
+    return "CONNECTED / " + " ".join(parts) + " (MODEM-REPORTED)"
+
+
 class Disconnected(EOFError):
     pass
 
@@ -78,7 +94,8 @@ class Disconnected(EOFError):
 class TelnetSession:
     """One telnet connection: option negotiation, server-side echo and line input."""
 
-    def __init__(self, sock, *, encoding="utf-8", idle_timeout=300.0, max_line=4096, modem_link=True):
+    def __init__(self, sock, *, encoding="utf-8", idle_timeout=300.0, max_line=4096, modem_link=True,
+                 on_link=None):
         if encoding not in ENCODINGS:
             raise ValueError("unsupported encoding")
         self.sock = sock
@@ -87,6 +104,7 @@ class TelnetSession:
         self.max_line = max_line
         self.modem_link = modem_link
         self.link = None
+        self.on_link = on_link        # called once, with the first valid link report
         self._state = "data"
         self._verb = 0
         self._sb = bytearray()
@@ -154,7 +172,10 @@ class TelnetSession:
         if data[:1] == bytes([OPT_LINK]) and self.modem_link:
             report = parse_link_report(bytes(data[1:]))
             if report is not None:
+                first = self.link is None
                 self.link = report
+                if first and self.on_link:
+                    self.on_link(report)
 
     def _feed(self, chunk):
         """Strip telnet commands from received bytes; return the data bytes."""
@@ -303,7 +324,9 @@ class SessionHandler(socketserver.BaseRequestHandler):
             return
         session = TelnetSession(self.request, encoding=server.encoding,
                                 idle_timeout=server.idle_timeout, max_line=server.max_line,
-                                modem_link=server.modem_link)
+                                modem_link=server.modem_link,
+                                on_link=lambda link: server.log(
+                                    f"radnet serve: caller {peer} {describe_caller(link)}"))
         server.log(f"radnet serve: session opened from {peer}")
         try:
             session.open(settle=server.settle)

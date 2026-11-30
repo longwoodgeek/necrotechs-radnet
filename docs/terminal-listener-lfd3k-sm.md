@@ -53,6 +53,8 @@ The format is published in the LFD3K-SM features log. RadNet's parser was writte
 RadNet treats the report as **untrusted input**: anything over 160 bytes or containing a non-printable byte is dropped whole, unknown keys are ignored, and every value must match `[A-Za-z0-9._-]{1,32}`. What it does with a valid report:
 
 - Station Status shows it as `Caller link (modem-reported, unverified): kind=radio tier=SF9 bps=7031 ...`.
+- Station Status and the capability registry say how the caller is connected: `CONNECTED / LORA SF10 3906 BPS (MODEM-REPORTED)`, `CONNECTED / WI-FI MODEM (MODEM-REPORTED)`, or `CONNECTED / TCP` without a report. For a radio caller the registry's `LORA TRANSPORT` row says `CALLER CONNECTED (MODEM-REPORTED)` instead of `NOT CONNECTED`. The local console is unchanged, and `LIVE VERIFICATION: NONE` stays.
+- The listener console prints one `caller <address> CONNECTED / ...` line when the first report arrives.
 - A radio caller below 7031 bps (slower than SF9 at 500 kHz) gets plain text without ANSI color, which saves airtime.
 
 The report says what the modem claims about its own link. It is not a measurement made by RadNet, and it proves nothing about who is calling.

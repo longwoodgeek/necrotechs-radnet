@@ -94,9 +94,10 @@ def station_status(db_path, policy=None):
         identification = "INVALID / UNREADABLE"
         station_lines = ["Station identity: INVALID / UNREADABLE"]
     if policy.remote:
-        from .telnet import describe_link
+        from .telnet import describe_caller, describe_link
         link = policy.link() if callable(policy.link) else None
         transport = ["Transport: TCP/TELNET SESSION (this connection only; no federation)",
+                     "Caller: " + describe_caller(link),
                      describe_link(link)]
         mode = ("Mode: LOCAL DEVELOPMENT / REMOTE SESSION / "
                 + ("POSTING ENABLED" if policy.allow_posting else "READ-ONLY"))
@@ -148,6 +149,9 @@ def page(choice, db_path, policy=None):
         return "NETWORK DIRECTORY\nNot connected. No peers or routes are being discovered."
     if choice == "7":
         from .capability_screen import dashboard
+        if policy is not None and policy.remote:
+            link = policy.link() if callable(policy.link) else None
+            return dashboard(db_path, remote=True, link=link)
         return dashboard(db_path)
     if choice == "6":
         return ("EMERGENCY INFORMATION\n"
