@@ -1,0 +1,3 @@
+# Project Dead Sea Scrolls (DSS)
+Name ratified 2026-12-01 by SysOp R&I. Supersedes Operation Rosetta as name of historical protocol archaeology initiative. Existing research scope and authorization in operation-rosetta.md remain intact; historical references preserved. SentinelLink ROSETTA translation concept is unaffected.
+Maintain research-register.md as living inventory under SOP-001. Recover specifications, provenance, design rationale and licensing; benchmark candidate techniques and preserve negative results; credit original contributors. Research does not authorize implementation. No experiments newly performed.
