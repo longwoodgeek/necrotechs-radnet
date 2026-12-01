@@ -1,0 +1,4 @@
+# Operation Rosetta — Protocol Archaeology
+Ratified research initiative, 2026-12-01. Distinct from existing ROSETTA translation concept; naming reconciliation pending.
+Candidate investigations (not verified findings): AX.25 reliability; NET/ROM and ROSE routing; FBB compressed forwarding; YAPP binary transfers (including resume variants); ZMODEM streaming/recovery; PACTOR adaptation; V.42bis dictionary compression; UUCP intermittent forwarding. MFJ-1278 is a legacy interoperability research platform. Recover exact specifications and licensing before drawing conclusions.
+Initial proposed benchmark: short structured messages and BBS traffic; compare compression ratio including headers, CPU time, peak RAM, energy, error recovery and interoperability against uncompressed and modern alternatives. Preserve datasets, versions, hardware, methodology and negative results. No tests run yet.
