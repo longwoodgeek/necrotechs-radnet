@@ -1,6 +1,6 @@
 # Bedtime Diaries — entries 096–100
 
-Transcribed from the visible December 3 conversation. Earlier entries 087–095 remain pending exact-text recovery.
+Transcribed from the visible December 3 conversation. See [entries 087–095](entries-087-095.md) for the preceding recovered passages.
 
 ## 096 — The Unexpected Guest
 
