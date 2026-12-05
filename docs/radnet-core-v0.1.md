@@ -37,7 +37,9 @@ The boot sequence intentionally reports missing cryptographic identity, federati
 
 [MacBook Pro validation, November 13, 2026](validation/2026-11-13-macbook-pro.md): Python 3.14.6; boot, local persistence/retrieval, two content-hash PASS checks, and 12/12 unittest tests in 0.025s. Timing is an observation, not a test threshold. LinkProbe tests use simulation, not RF.
 
-[Terminal Interface v0.2 preparation](terminal-interface-v0.2-preparation.md) records the next discussion; no interactive interface is implemented.
+[Terminal Interface v0.2 preparation](terminal-interface-v0.2-preparation.md) recorded the next discussion at the time; the interactive terminal has since been implemented (see [terminal v0.2](terminal-v0.2.md)).
+
+`list` and `verify` open an existing journal read-only and stop with an error when the path is missing or is not a RadNet journal; only `post` creates one.
 
 ## Next milestones
 

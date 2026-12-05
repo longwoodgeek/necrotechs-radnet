@@ -6,6 +6,7 @@ import sqlite3
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
+import os
 from .core import EventStore, event_id
 
 
@@ -15,7 +16,10 @@ class LogError(ValueError):
 
 def text(value, name, limit):
     if (not isinstance(value, str) or not value.strip() or len(value) > limit
-            or any(unicodedata.category(ch).startswith('C') and ch not in '\n\t'
+            # Control (Cc, incl. C1), format (Cf, incl. bidi) and lone surrogates (Cs) only.
+            # Not Cn/Co: "unassigned" depends on the Python's Unicode version, so a newer
+            # emoji written on one machine would make the whole log unreadable on an older one.
+            or any(unicodedata.category(ch) in ('Cc', 'Cf', 'Cs') and ch not in '\n\t'
                    for ch in value)):
         raise LogError(f'{name} must be 1..{limit} characters without control/format characters')
     return value.strip()
@@ -175,9 +179,13 @@ class CaptainsLog:
     def export(self, target):
         target = Path(target)
         database = self.path.resolve()
-        reserved = {database, *(Path(str(database) + suffix)
-                                for suffix in ('-wal', '-shm', '-journal'))}
-        if target.resolve() in reserved:
+        # Compare case-insensitively: macOS (APFS default) and Windows ignore case, so
+        # "journal.sqlite3-WAL" is the same file as the live "-wal" sidecar.
+        def same(path):
+            return os.path.normcase(str(path)).casefold()
+        reserved = {same(database), *(same(str(database) + suffix)
+                                      for suffix in ('-wal', '-shm', '-journal'))}
+        if same(target.resolve()) in reserved:
             raise LogError('Export cannot use the journal or its SQLite sidecar filenames')
         archive = {'schema': 1, 'notice': 'Local archive; authors and times are not authenticated. '
                    'Hashes are not signatures. Receipt sequence is local ordering only.',
