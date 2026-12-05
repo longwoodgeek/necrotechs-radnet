@@ -183,6 +183,15 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
     from .boards import Boards, BoardError
     policy = policy or LOCAL
     service = Boards(db_path)
+
+    def saved_page(board_id, eid, current_page):
+        try:
+            return service.page_for_event(board_id, eid)
+        except BoardError as exc:
+            # The write already committed. Do not report it as a failed post.
+            output_fn(f"Post saved; navigation unavailable: {safe_text(exc)}")
+            return current_page
+
     if policy.remote:
         output_fn("BOARD CONSOLE // AUTHORS UNVERIFIED // NO FEDERATION"
                   + ("" if policy.allow_posting else " // READ-ONLY"))
@@ -233,7 +242,7 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
                     body = input_fn("Message (one line, max 4000 chars): ")
                     eid = service.post(selected["id"], author, title, body)
                     output_fn(f"Posted locally: {eid[:16]}...")
-                    page_num = service.pages(selected["id"])
+                    page_num = saved_page(selected["id"], eid, page_num)
                 elif command.isdecimal() and 1 <= int(command) <= len(items):
                     item = items[int(command) - 1]
                     output_fn(f"\n{safe_text(item['title'], 100)}")
@@ -244,8 +253,9 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
                     if policy.allow_posting and input_fn("Reply? [y/N] ").strip().lower() == "y":
                         author = input_fn("Author (unverified): ")
                         body = input_fn("Reply (one line): ")
-                        service.post(selected["id"], author, "Re: " + safe_text(item["title"], 95), body, parent=item["id"])
+                        eid = service.post(selected["id"], author, "Re: " + safe_text(item["title"], 95), body, parent=item["id"])
                         output_fn("Reply saved locally.")
+                        page_num = saved_page(selected["id"], eid, page_num)
                 else:
                     output_fn("Unknown selection.")
         except (EOFError, KeyboardInterrupt):

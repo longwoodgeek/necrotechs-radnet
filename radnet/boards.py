@@ -121,6 +121,16 @@ class Boards:
         """Number of pages a board's messages fill (at least 1)."""
         return max(1, -(-len(self._board_messages(board_id)) // PAGE_SIZE))
 
+    def page_for_event(self, board_id, eid):
+        """Locate a specific post in receipt order, not the latest page."""
+        for index, message in enumerate(self._board_messages(board_id)):
+            if message["id"] == eid:
+                page = index // PAGE_SIZE + 1
+                if page > 10000:
+                    raise BoardError("Saved post is beyond the supported page range")
+                return page
+        raise BoardError("Post not found on this board")
+
     def _write(self, kind, author, body, parents, check):
         """Append under the write lock; check(db) runs inside the same transaction, so
         limits and reply targets cannot change between the check and the append."""
