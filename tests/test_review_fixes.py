@@ -242,7 +242,10 @@ class CoreFixes(Temp):
 
     def test_station_status_wording(self):
         EventStore(self.db).close()
-        self.assertIn("most recent events checked (not listed here)", station_status(self.db))
+        status = station_status(self.db)
+        self.assertIn("stored event hash and structure checks passed", status)
+        self.assertIn("records not listed here; authenticity not verified", status)
+        self.assertNotIn("not integrity verified", status)
 
 
 class LogFixes(Temp):
