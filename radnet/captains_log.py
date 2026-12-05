@@ -7,7 +7,7 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 import os
-from .core import EventStore, event_id, JournalDegraded
+from .core import EventStore, event_id, JournalError, JournalDegraded
 
 
 class LogError(ValueError):
@@ -134,7 +134,7 @@ class CaptainsLog:
                                json.dumps(data, ensure_ascii=False), [previous] if previous else [])
             store.db.commit()
             return eid
-        except JournalDegraded as exc:
+        except JournalError as exc:
             raise LogError(str(exc)) from exc
         except (sqlite3.Error, OSError) as exc:
             raise LogError('Journal write unavailable') from exc

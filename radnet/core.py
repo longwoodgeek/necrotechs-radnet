@@ -1,6 +1,7 @@
 """Append-only local event store. No cryptographic identity or federation yet."""
 import hashlib
 import json
+import os
 import re
 import sqlite3
 from pathlib import Path
@@ -87,38 +88,82 @@ def damaged_events(db):
     return bad
 
 
+def require_journal_schema(db):
+    """Recognize the legacy journal schema without changing the database."""
+    table = db.execute(
+        "SELECT type FROM sqlite_master WHERE name='events'").fetchone()
+    if table != ("table",):
+        raise JournalError("Not a RadNet journal (no events table); original preserved")
+    columns = db.execute("PRAGMA table_info(events)").fetchall()
+    expected = [("id", "TEXT", 0, 1), ("envelope", "TEXT", 1, 0),
+                ("received_seq", "INTEGER", 1, 0)]
+    actual = [(row[1], row[2].upper(), row[3], row[5]) for row in columns]
+    if actual != expected:
+        raise JournalError("Unrecognized RadNet journal schema; original preserved")
+    # Check uniqueness on receipt sequence without trusting index names.
+    unique_sequence = False
+    for index in db.execute("PRAGMA index_list(events)"):
+        if index[2] and not index[4]:
+            fields = db.execute(
+                "SELECT name FROM pragma_index_info(?) ORDER BY seqno",
+                (index[1],)).fetchall()
+            if fields == [("received_seq",)]:
+                unique_sequence = True
+    if not unique_sequence:
+        raise JournalError("Journal receipt sequence constraint missing; original preserved")
+
+
 class EventStore:
     def __init__(self, path, readonly=False):
-        """readonly: open an existing journal without creating or changing anything
-        (no new file, no events table, no journal_mode switch)."""
-        self.path = str(Path(path))
-        if readonly:
-            if not Path(path).is_file():
-                raise JournalError(f"no journal at {self.path}")
-            self.db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
-            try:
-                found = self.db.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
-            except sqlite3.Error as exc:
-                self.db.close()
-                raise JournalError("not a readable SQLite journal") from exc
-            if not found:
-                self.db.close()
-                raise JournalError("not a RadNet journal (no events table)")
-            return
-        self.db = sqlite3.connect(self.path)
+        """Open an existing recognized journal or explicitly initialize a missing one."""
+        path = Path(path)
+        self.path = str(path)
+        uri = path.absolute().as_uri()
+        self.db = None
+        created = False
         try:
+            if readonly and not path.is_file():
+                raise JournalError(f"no journal at {self.path}")
+            if not readonly:
+                # Exclusive creation prevents treating an existing empty file as new.
+                try:
+                    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                except FileExistsError:
+                    pass
+                else:
+                    os.close(fd)
+                    created = True
+            if not created:
+                # Inspect before a writable connection or persistent PRAGMA.
+                reader = sqlite3.connect(uri + "?mode=ro", uri=True)
+                try:
+                    require_journal_schema(reader)
+                finally:
+                    reader.close()
+            self.db = sqlite3.connect(
+                uri + ("?mode=ro" if readonly else "?mode=rw"), uri=True)
+            if readonly:
+                require_journal_schema(self.db)
+                return
             self.db.execute("PRAGMA foreign_keys=ON")
-            self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA busy_timeout=5000")
-            self.db.execute("""CREATE TABLE IF NOT EXISTS events (
-                id TEXT PRIMARY KEY,
-                envelope TEXT NOT NULL,
-                received_seq INTEGER NOT NULL UNIQUE
-            )""")
+            self.db.execute("BEGIN IMMEDIATE")
+            if created:
+                self.db.execute("""CREATE TABLE events (
+                    id TEXT PRIMARY KEY,
+                    envelope TEXT NOT NULL,
+                    received_seq INTEGER NOT NULL UNIQUE
+                )""")
+            else:
+                require_journal_schema(self.db)
             self.db.commit()
-        except sqlite3.Error:
-            self.db.close()
+            # Do not change journal mode on existing media merely by opening it.
+            if created:
+                self.db.execute("PRAGMA journal_mode=WAL")
+        except (sqlite3.Error, OSError, JournalError):
+            if self.db is not None:
+                self.db.close()
+            # Never unlink a file after failed initialization; preserve for inspection.
             raise
 
     def close(self):

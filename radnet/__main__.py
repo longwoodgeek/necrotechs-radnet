@@ -64,7 +64,7 @@ def main():
     try:
         # Only post may create a journal; list and verify open an existing one read-only.
         store = EventStore(args.db, readonly=args.command != "post")
-    except JournalError as exc:
+    except (JournalError, sqlite3.Error, OSError) as exc:
         raise SystemExit(f"{args.command}: {exc}")
     try:
         if args.command == "post":
