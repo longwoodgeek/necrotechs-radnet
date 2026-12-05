@@ -30,7 +30,20 @@ def wrapped(lines, width):
     return wrap_lines(lines, width)
 
 
-def dashboard(db_path, width=None):
+def session_capabilities(remote=False, link=None):
+    """CAPABILITIES as seen from this session. A remote caller gets a row saying how
+    they are connected, and a modem that reports a radio link is not shown as
+    NOT CONNECTED. Nothing here is measured by RadNet."""
+    if not remote:
+        return CAPABILITIES
+    from .telnet import describe_caller
+    radio = (link or {}).get("kind") == "radio"
+    rows = [(key, label, "CALLER CONNECTED (MODEM-REPORTED)" if radio and key == "lora.transport" else baseline)
+            for key, label, baseline in CAPABILITIES]
+    return (("caller.session", "CALLER", describe_caller(link)), *rows)
+
+
+def dashboard(db_path, width=None, *, remote=False, link=None):
     """Read-only status view; compact layout for narrow terminal windows."""
     width = terminal_width(width)
     path = evidence_path(db_path)
@@ -41,7 +54,7 @@ def dashboard(db_path, width=None):
         records = read_evidence(path)
     except (CapabilityError, OSError, UnicodeError):
         return wrapped(lines + ["[ERROR] Capability evidence unreadable; no records trusted."], width)
-    for key, label, baseline in CAPABILITIES:
+    for key, label, baseline in session_capabilities(remote, link):
         observed = describe_capability(records, key)
         count = observed["observations"]
         if width < 72:

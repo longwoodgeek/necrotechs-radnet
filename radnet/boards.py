@@ -8,6 +8,7 @@ from .core import EventStore, kind_marker
 
 BOARD_LIMIT = 100
 PAGE_SIZE = 10
+ORIGIN_LIMIT = 220
 
 
 class BoardError(ValueError):
@@ -82,7 +83,9 @@ class Boards:
                 continue
             data = _body(event)
             if data is not None and _title(data):
-                result.append({"id": eid, "title": data["title"]})
+                origin = data.get("origin")
+                result.append({"id": eid, "title": data["title"],
+                               "origin": origin if isinstance(origin, str) else None})
         return result
 
     def boards(self):
@@ -103,7 +106,9 @@ class Boards:
                 continue
             messages.append({"id": eid, "author": event.get("author", "?"),
                              "title": data["title"], "body": data["body"],
-                             "parent": data.get("parent")})
+                             "parent": data.get("parent"),
+                             "origin": data.get("origin") if isinstance(data.get("origin"), str) else None,
+                             "parent_missing": bool(data.get("parent_origin")) and not data.get("parent")})
         return messages
 
     def messages(self, board_id, page=1):
@@ -133,16 +138,19 @@ class Boards:
                     store.db.rollback()
                 store.close()
 
-    def create_board(self, title, author):
+    def create_board(self, title, author, origin=None):
         title = bounded(title, "title", 100)
         author = bounded(author, "author", 32)
 
         def check(db):
             if len(self._boards_from(self._rows(db, ("board.create",)))) >= BOARD_LIMIT:
                 raise BoardError("Board limit reached")
-        return self._write("board.create", author, json.dumps({"title": title}), [], check)
+        payload = {"title": title}
+        if origin is not None:
+            payload["origin"] = bounded(origin, "origin", ORIGIN_LIMIT)
+        return self._write("board.create", author, json.dumps(payload), [], check)
 
-    def post(self, board_id, author, title, body, parent=None):
+    def post(self, board_id, author, title, body, parent=None, origin=None, parent_origin=None):
         author = bounded(author, "author", 32)
         title = bounded(title, "title", 100)
         body = bounded(body, "body", 4000)
@@ -168,5 +176,9 @@ class Boards:
             if data.get("board_id") != board_id:
                 raise BoardError("Reply target belongs to another board")
         payload = {"board_id": board_id, "title": title, "body": body, "parent": parent}
+        if origin is not None:
+            payload["origin"] = bounded(origin, "origin", ORIGIN_LIMIT)
+        if parent_origin is not None:
+            payload["parent_origin"] = bounded(parent_origin, "parent origin", ORIGIN_LIMIT)
         return self._write("board.message", author, json.dumps(payload, ensure_ascii=False),
                            [parent] if parent else [], check)

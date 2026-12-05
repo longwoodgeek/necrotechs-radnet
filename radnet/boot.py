@@ -33,7 +33,7 @@ def render_boot(db_path: str) -> str:
         journal,
         "[ -- ] Cryptographic identity not implemented",
         "[ -- ] Federation transport not implemented",
-        "[ -- ] AXIS connector not installed",
+        "[ -- ] AXIS connector: offline bridge bundle only (no live link)",
         "",
         "NODE MODE       : LOCAL DEVELOPMENT",
         "SECURITY STATUS : EXPERIMENTAL / NOT SECURE",

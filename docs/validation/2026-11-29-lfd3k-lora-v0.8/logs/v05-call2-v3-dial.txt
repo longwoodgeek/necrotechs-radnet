@@ -1,0 +1,43 @@
+[   0.10] << ESP-ROM:esp32s3-20210327
+[   0.10] << Build:Mar 27 2021
+[   0.10] << rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   0.10] << SPIWP:0xee
+[   0.10] << mode:DIO, clock div:1
+[   0.10] << load:0x3fce2830,len:0x5d4
+[   0.10] << load:0x403c8700,len:0x4
+[   0.10] << load:0x403c8704,len:0xb8c
+[   0.10] << load:0x403cb700,len:0x267c
+[   0.10] << entry 0x403c8874
+[   6.18] << ESP-ROM:esp32s3-20210327
+[   6.18] << Build:Mar 27 2021
+[   6.18] << rst:0xc
+[   6.18] << SPIWP:0xee
+[   6.18] << mode:DIO, clock div:1
+[   6.18] << load:0x3fce2830,len:0x403c8700,len:0x4
+[   6.18] << load:0x403c8704,len:0xb8c
+[   6.18] << load:0x403cb700,len:0x267c
+[   6.18] << entry 0x403c8874
+[   7.20] << +++
+[   8.02] << ERROR
+[   8.02] << ATH
+[   8.02] << OK
+[   8.53] >> ATDT AXISMODEM-V4
+[   8.64] << ATDT AXISMODEM-V4
+[   8.64] << DIALING AXI
+[   9.54] << TRAINING SN
+[  10.66] << ---------------------------------------+
+[  10.66] << |          N E C R O T E C H S                 |
+[  10.66] << |                 R A D N E T      
+[  10.77] <<   |
+[  10.77] << +----------------------------------------------+<ESC>[0m
+[  11.08] << RADNET BBS v0.5-dev // REN // READ-ONLY
+[  11.08] << AUTHORS UNVERIFIED // No authe.
+[  11.08] << <ESC>[32m[1] MESSAGE BOA
+[  11.28] << RDS       [2] STATION STATUS
+[  11.28] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  11.28] << m
+[  11.28] << RADNET:// SELECT > 
+[  73.21] << 9 BW500 7031
+[  73.21] << ATH
+[  73.21] << NO CARRIER
+[ 100.00] TIMEOUT waiting for 'CONNECT'

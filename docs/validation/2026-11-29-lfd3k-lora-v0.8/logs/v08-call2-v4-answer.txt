@@ -1,0 +1,14 @@
+[   0.54] >> AT+FWD=RADNET,<lan-address>,2323,T
+[   0.67] << AT+FWD=RADNET,<lan-address>,2323,T
+[   0.67] << OK
+[   1.64] >> AT+PUB=RADNET
+[   1.75] << AT+PUB=RADNET
+[   1.75] << OK
+[   2.73] >> ATS0=1
+[   2.84] << ATS0=1
+[   2.84] << OK
+[  21.62] << RING
+[  22.59] << BRIDGE RADNET
+[  36.48] << RETRAIN LORA SF9 BW500 7031
+[  41.91] << NO CARRIER
+[  41.91] ok waiting for 'NO CARRIER'
