@@ -93,7 +93,7 @@ def require_journal_schema(db):
     table = db.execute(
         "SELECT type FROM sqlite_master WHERE name='events'").fetchone()
     if table != ("table",):
-        raise JournalError("Not a RadNet journal (no events table); original preserved")
+        raise JournalError("not a RadNet journal (no events table); original preserved")
     columns = db.execute("PRAGMA table_info(events)").fetchall()
     expected = [("id", "TEXT", 0, 1), ("envelope", "TEXT", 1, 0),
                 ("received_seq", "INTEGER", 1, 0)]
