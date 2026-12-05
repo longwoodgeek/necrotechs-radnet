@@ -68,18 +68,25 @@ class EventStore:
         if not kind or not author or not isinstance(body, str):
             raise ValueError("kind and author required; body must be text")
         parents = list(parents or [])
-        if len(parents) != len(set(parents)) or any(not isinstance(p, str) or not EVENT_ID.fullmatch(p) for p in parents):
+        if any(not isinstance(p, str) or not EVENT_ID.fullmatch(p) for p in parents) or len(parents) != len(set(parents)):
             raise ValueError("parents must be unique SHA-256 identifiers (64 lowercase hex)")
         # Local sequence is an ordering of receipt, NOT proof of causal or wall-clock order.
-        with self.db:
-            # Take the write lock before reading MAX(received_seq), so two connections
-            # (for example two listener sessions) cannot allocate the same sequence.
-            if not self.db.in_transaction:   # CaptainsLog takes it itself before validating
+        # Only the transaction owner may commit or roll back. A caller joining
+        # validation and multiple writes must retain control of that transaction.
+        owns_transaction = not self.db.in_transaction
+        try:
+            if owns_transaction:
                 self.db.execute("BEGIN IMMEDIATE")
             seq = self.db.execute("SELECT COALESCE(MAX(received_seq), 0)+1 FROM events").fetchone()[0]
             envelope = {"schema": 1, "kind": kind, "author": author, "body": body, "parents": sorted(parents), "local_seq": seq}
             eid = event_id(envelope)
             self.db.execute("INSERT INTO events(id, envelope, received_seq) VALUES(?,?,?)", (eid, canonical(envelope), seq))
+            if owns_transaction:
+                self.db.commit()
+        except BaseException:
+            if owns_transaction and self.db.in_transaction:
+                self.db.rollback()
+            raise
         return eid
 
     def get(self, eid):

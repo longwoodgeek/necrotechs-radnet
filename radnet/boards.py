@@ -129,7 +129,9 @@ class Boards:
             store = EventStore(self.path)
             store.db.execute("BEGIN IMMEDIATE")
             check(store.db)
-            return store.append(kind, author, body, parents)
+            eid = store.append(kind, author, body, parents)
+            store.db.commit()
+            return eid
         except (sqlite3.Error, OSError) as exc:
             raise BoardError("Journal write unavailable") from exc
         finally:

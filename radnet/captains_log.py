@@ -130,12 +130,16 @@ class CaptainsLog:
                     raise LogError('Entry missing or revision changed; reload history before correcting')
             data['receipt'] = {'time': datetime.now(timezone.utc).isoformat(),
                                'source': 'local_system_clock_unverified', 'uncertainty': 'unknown'}
-            return store.append('log.correct' if entry_id else 'log.create', author,
-                                json.dumps(data, ensure_ascii=False), [previous] if previous else [])
+            eid = store.append('log.correct' if entry_id else 'log.create', author,
+                               json.dumps(data, ensure_ascii=False), [previous] if previous else [])
+            store.db.commit()
+            return eid
         except (sqlite3.Error, OSError) as exc:
             raise LogError('Journal write unavailable') from exc
         finally:
             if store is not None:
+                if store.db.in_transaction:
+                    store.db.rollback()
                 store.close()
 
     def create(self, author, title, body, *, claimed_time=None,
