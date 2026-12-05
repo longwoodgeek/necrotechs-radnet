@@ -4,7 +4,7 @@ import sqlite3
 import unicodedata
 from contextlib import closing
 from pathlib import Path
-from .core import EventStore, kind_marker
+from .core import EventStore, kind_marker, JournalDegraded
 
 BOARD_LIMIT = 100
 PAGE_SIZE = 10
@@ -132,6 +132,8 @@ class Boards:
             eid = store.append(kind, author, body, parents)
             store.db.commit()
             return eid
+        except JournalDegraded as exc:
+            raise BoardError(str(exc)) from exc
         except (sqlite3.Error, OSError) as exc:
             raise BoardError("Journal write unavailable") from exc
         finally:

@@ -27,6 +27,66 @@ class JournalError(ValueError):
     """The journal is missing or is not a RadNet journal."""
 
 
+class JournalDegraded(JournalError):
+    """Existing records failed integrity checks; preserve them and refuse writes."""
+
+
+DEGRADED_NOTICE = ("Journal degraded: writes disabled pending integrity review. "
+                   "Preserve the original and consider recovery on alternative storage.")
+
+
+def valid_envelope(event, seq):
+    if not isinstance(event, dict):
+        return False
+    if (type(event.get("schema")) is not int or event["schema"] != 1
+            or type(seq) is not int or seq < 1
+            or type(event.get("local_seq")) is not int or event["local_seq"] != seq
+            or not all(isinstance(event.get(k), str) and event[k]
+                       for k in ("kind", "author"))
+            or not isinstance(event.get("body"), str)):
+        return False
+    parents = event.get("parents")
+    if (not isinstance(parents, list)
+            or any(not isinstance(p, str) or not EVENT_ID.fullmatch(p) for p in parents)
+            or len(parents) != len(set(parents))):
+        return False
+    kind = event["kind"]
+    if kind in ("board.create", "board.message"):
+        data = json.loads(event["body"])
+        if not isinstance(data, dict):
+            return False
+        if not isinstance(data.get("title"), str) or not 1 <= len(data["title"]) <= 100:
+            return False
+        if kind == "board.message":
+            board = data.get("board_id")
+            if not isinstance(board, str) or not EVENT_ID.fullmatch(board):
+                return False
+            if not isinstance(data.get("body"), str) or not 1 <= len(data["body"]) <= 4000:
+                return False
+            parent = data.get("parent")
+            if parent is not None and (not isinstance(parent, str) or not EVENT_ID.fullmatch(parent)):
+                return False
+            if parents != ([parent] if parent else []):
+                return False
+        elif parents:
+            return False
+    return True
+
+
+def damaged_events(db):
+    """Inspect stored hashes, envelope structure and known board payloads."""
+    bad = []
+    for eid, raw, seq in db.execute(
+            "SELECT id, CAST(envelope AS BLOB), received_seq FROM events"):
+        try:
+            event = json.loads(bytes(raw).decode("utf-8"))
+            if not valid_envelope(event, seq) or event_id(event) != eid:
+                bad.append(eid)
+        except (ValueError, TypeError, RecursionError):
+            bad.append(eid)
+    return bad
+
+
 class EventStore:
     def __init__(self, path, readonly=False):
         """readonly: open an existing journal without creating or changing anything
@@ -77,8 +137,12 @@ class EventStore:
         try:
             if owns_transaction:
                 self.db.execute("BEGIN IMMEDIATE")
+            if damaged_events(self.db):
+                raise JournalDegraded(DEGRADED_NOTICE)
             seq = self.db.execute("SELECT COALESCE(MAX(received_seq), 0)+1 FROM events").fetchone()[0]
             envelope = {"schema": 1, "kind": kind, "author": author, "body": body, "parents": sorted(parents), "local_seq": seq}
+            if not valid_envelope(envelope, seq):
+                raise ValueError("Invalid event structure")
             eid = event_id(envelope)
             self.db.execute("INSERT INTO events(id, envelope, received_seq) VALUES(?,?,?)", (eid, canonical(envelope), seq))
             if owns_transaction:
@@ -100,13 +164,5 @@ class EventStore:
             "SELECT id,envelope FROM events ORDER BY received_seq DESC LIMIT ?", (limit,))]
 
     def verify(self):
-        """IDs of rows whose content hash does not match. Damaged rows (bad UTF-8,
-        invalid or absurdly nested JSON) are reported, never raised."""
-        bad = []
-        for eid, raw in self.db.execute("SELECT id, CAST(envelope AS BLOB) FROM events"):
-            try:
-                if event_id(json.loads(bytes(raw).decode("utf-8"))) != eid:
-                    bad.append(eid)
-            except (ValueError, TypeError, RecursionError):
-                bad.append(eid)
-        return bad
+        """IDs of records failing hash or structural validation."""
+        return damaged_events(self.db)

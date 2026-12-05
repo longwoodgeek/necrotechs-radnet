@@ -83,6 +83,14 @@ def station_status(db_path, policy=None):
     from .station import load, StationError
     policy = policy or LOCAL
     events, error = read_events(db_path)
+    from .core import damaged_events, DEGRADED_NOTICE
+    if Path(db_path).is_file():
+        try:
+            with closing(sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                if damaged_events(db):
+                    error = DEGRADED_NOTICE
+        except (sqlite3.Error, OSError):
+            error = "Journal unavailable; inspect storage before writing."
     identity_path = Path(db_path).parent / "radnet-station.json"
     identification = "NOT CONFIGURED"
     try:

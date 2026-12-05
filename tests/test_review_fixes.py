@@ -16,7 +16,7 @@ from pathlib import Path
 from radnet.boards import Boards, BoardError
 from radnet.boot import render_boot
 from radnet.captains_log import CaptainsLog, LogError
-from radnet.core import EventStore, JournalError
+from radnet.core import EventStore, JournalError, event_id, canonical
 from radnet.station import StationError, initialize
 from radnet.terminal import interactive_boards, message_boards, station_status
 
@@ -101,13 +101,26 @@ class BoardFixes(Temp):
         boards = Boards(self.db)
         board = boards.create_board("General", "op")
         store = EventStore(self.db)
-        store.append("board.message", "x", json.dumps("just a string"))
-        store.append("board.message", "x", json.dumps([1, 2]))
-        store.append("board.create", "x", json.dumps(["no title"]))
-        store.close()
         boards.post(board, "op", "ok", "b")
+        # Inject historical damage directly, bypassing normal validated writes.
+        for seq, (kind, body) in enumerate([
+                ("board.message", "just a string"),
+                ("board.message", [1, 2]),
+                ("board.create", ["no title"])], 3):
+            event = {"schema": 1, "kind": kind, "author": "x",
+                     "body": json.dumps(body), "parents": [], "local_seq": seq}
+            store.db.execute("INSERT INTO events VALUES (?, ?, ?)",
+                             (event_id(event), canonical(event), seq))
+        store.db.commit()
+        before = store.db.execute("SELECT * FROM events ORDER BY received_seq").fetchall()
+        with self.assertRaisesRegex(BoardError, "Journal degraded"):
+            boards.post(board, "op", "refused", "b")
+        self.assertEqual(store.db.execute("SELECT * FROM events ORDER BY received_seq").fetchall(), before)
+        self.assertEqual(len(store.verify()), 3)
+        store.close()
         self.assertEqual([m["title"] for m in boards.messages(board)], ["ok"])
         self.assertEqual(len(boards.boards()), 1)
+        self.assertIn("Journal degraded", station_status(self.db))
 
     def test_board_cap_holds_under_concurrency(self):
         import radnet.boards as boards_module

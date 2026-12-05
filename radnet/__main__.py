@@ -77,6 +77,8 @@ def main():
             if bad:
                 print("\n".join(bad))
                 raise SystemExit(1)
+    except JournalError as exc:
+        raise SystemExit(str(exc)) from exc
     finally:
         store.close()
 
