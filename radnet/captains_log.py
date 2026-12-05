@@ -48,6 +48,40 @@ def timestamp(value):
     return value
 
 
+def validate_log_event(eid, envelope, seq, chains):
+    """Validate one log record in receipt order; advance only its valid chain."""
+    kind = envelope['kind']
+    data = json.loads(envelope['body'])
+    if not isinstance(data, dict) or type(data.get('schema')) is not int or data['schema'] != 1:
+        raise LogError('Unsupported log schema')
+    for key, limit in [('title', 100), ('body', 4000), ('time_source', 200), ('uncertainty', 200)]:
+        text(data[key], key, limit)
+    text(envelope['author'], 'operator', 32)
+    if data['claimed_time'] is not None:
+        timestamp(data['claimed_time'])
+    receipt = data['receipt']
+    timestamp(receipt['time'])
+    if (receipt['source'] != 'local_system_clock_unverified'
+            or receipt['uncertainty'] != 'unknown'
+            or data['provenance'] != 'local_terminal_unverified_operator'
+            or envelope['local_seq'] != seq):
+        raise LogError('Invalid log provenance')
+    if kind == 'log.create':
+        if (data['entry_id'] is not None or data['previous'] is not None
+                or data['reason'] is not None or envelope['parents'] != []):
+            raise LogError('Invalid original entry')
+        root = eid
+        chains[root] = eid
+    else:
+        root = identifier(data['entry_id'])
+        previous = identifier(data['previous'])
+        text(data['reason'], 'correction reason', 500)
+        if chains.get(root) != previous or envelope['parents'] != [previous]:
+            raise LogError('Broken or conflicting correction history')
+        chains[root] = eid
+    return root, data
+
+
 class CaptainsLog:
     def __init__(self, path):
         self.path = Path(path)
@@ -71,34 +105,7 @@ class CaptainsLog:
                 kind = envelope.get('kind')
                 if kind not in ('log.create', 'log.correct'):
                     continue
-                data = json.loads(envelope['body'])
-                if not isinstance(data, dict) or data['schema'] != 1:
-                    raise LogError('Unsupported log schema')
-                for key, limit in [('title', 100), ('body', 4000), ('time_source', 200), ('uncertainty', 200)]:
-                    text(data[key], key, limit)
-                text(envelope['author'], 'operator', 32)
-                if data['claimed_time'] is not None:
-                    timestamp(data['claimed_time'])
-                receipt = data['receipt']
-                timestamp(receipt['time'])
-                if (receipt['source'] != 'local_system_clock_unverified'
-                        or receipt['uncertainty'] != 'unknown'
-                        or data['provenance'] != 'local_terminal_unverified_operator'
-                        or envelope['local_seq'] != seq):
-                    raise LogError('Invalid log provenance')
-                if kind == 'log.create':
-                    if (data['entry_id'] is not None or data['previous'] is not None
-                            or data['reason'] is not None or envelope['parents'] != []):
-                        raise LogError('Invalid original entry')
-                    root = eid
-                    chains[root] = eid
-                else:
-                    root = identifier(data['entry_id'])
-                    previous = identifier(data['previous'])
-                    text(data['reason'], 'correction reason', 500)
-                    if chains.get(root) != previous or envelope['parents'] != [previous]:
-                        raise LogError('Broken or conflicting correction history')
-                    chains[root] = eid
+                root, data = validate_log_event(eid, envelope, seq, chains)
                 records.append({'id': eid, 'entry_id': root, 'received_seq': seq,
                                 'envelope': envelope, 'data': data})
         except (KeyError, ValueError, TypeError, AttributeError, RecursionError) as exc:

@@ -74,16 +74,22 @@ def valid_envelope(event, seq):
     return True
 
 
-def damaged_events(db):
-    """Inspect stored hashes, envelope structure and known board payloads."""
+def damaged_events(db, *, log_chains=None):
+    """Inspect stored hashes, structures and log chains in receipt order."""
+    from .captains_log import validate_log_event
+
     bad = []
+    chains = {} if log_chains is None else log_chains
     for eid, raw, seq in db.execute(
-            "SELECT id, CAST(envelope AS BLOB), received_seq FROM events"):
+            "SELECT id, CAST(envelope AS BLOB), received_seq FROM events ORDER BY received_seq"):
         try:
             event = json.loads(bytes(raw).decode("utf-8"))
             if not valid_envelope(event, seq) or event_id(event) != eid:
                 bad.append(eid)
-        except (ValueError, TypeError, RecursionError):
+                continue
+            if event["kind"] in ("log.create", "log.correct"):
+                validate_log_event(eid, event, seq, chains)
+        except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
             bad.append(eid)
     return bad
 
@@ -182,13 +188,20 @@ class EventStore:
         try:
             if owns_transaction:
                 self.db.execute("BEGIN IMMEDIATE")
-            if damaged_events(self.db):
+            log_chains = {}
+            if damaged_events(self.db, log_chains=log_chains):
                 raise JournalDegraded(DEGRADED_NOTICE)
             seq = self.db.execute("SELECT COALESCE(MAX(received_seq), 0)+1 FROM events").fetchone()[0]
             envelope = {"schema": 1, "kind": kind, "author": author, "body": body, "parents": sorted(parents), "local_seq": seq}
             if not valid_envelope(envelope, seq):
                 raise ValueError("Invalid event structure")
             eid = event_id(envelope)
+            if kind in ("log.create", "log.correct"):
+                from .captains_log import validate_log_event
+                try:
+                    validate_log_event(eid, envelope, seq, log_chains)
+                except (ValueError, TypeError, KeyError, AttributeError, RecursionError) as exc:
+                    raise ValueError("Invalid log event or correction chain") from exc
             self.db.execute("INSERT INTO events(id, envelope, received_seq) VALUES(?,?,?)", (eid, canonical(envelope), seq))
             if owns_transaction:
                 self.db.commit()
