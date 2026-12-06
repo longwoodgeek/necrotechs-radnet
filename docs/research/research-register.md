@@ -24,3 +24,7 @@
 | Offline AI | Local ingestion, privacy and resource constraints | Queued |
 
 Historical protocol archaeology is currently named Operation Rosetta. Proposed replacement Project Dead Sea Scrolls (DSS) awaits explicit R&I; keep SentinelLink ROSETTA translation distinct. Inventory is initial, not exhaustive; reconcile earlier sources and add new ideas at session close. Each research item should eventually record source, hypothesis, method, evidence, status and recommendation.
+
+## Deferred transport research — 2026-12-06
+
+See [transport independence research note](2026-12-06-transport-independence.md) for adapter boundaries and qualification gates. No implementation authorization or protocol amendment.
