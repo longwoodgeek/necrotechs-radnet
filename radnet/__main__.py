@@ -27,6 +27,9 @@ def main():
     serve.add_argument("--encoding", choices=("utf-8", "cp437", "ascii"), default="utf-8")
     serve.add_argument("--idle-timeout", type=float, default=300.0, help="seconds before an idle session is closed")
     serve.add_argument("--session-timeout", type=float, default=3600.0, help="absolute session lifetime in seconds (5..86400)")
+    serve.add_argument("--admission-rate", type=float, default=5.0, help="global connection attempts per second (0.1..100)")
+    serve.add_argument("--admission-burst", type=int, default=10, help="global initial burst (1..1000)")
+    serve.add_argument("--refusal-interval", type=float, default=60.0, help="refusal summary interval in seconds (1..3600)")
     serve.add_argument("--max-sessions", type=int, default=4, help="concurrent sessions (1..32)")
     serve.add_argument("--plain", action="store_true", help="disable ANSI colors for every session")
     serve.add_argument("--no-modem-link", action="store_true", help="refuse the LFD3K-LINK report (telnet option 90)")
@@ -52,10 +55,13 @@ def main():
         from .telnet import serve as run_server
         if not 1 <= args.port <= 65535 or not 1 <= args.max_sessions <= 32 or not 5 <= args.idle_timeout <= 86400 or not 5 <= args.session_timeout <= 86400:
             p.error("port 1..65535, max-sessions 1..32, idle-timeout and session-timeout 5..86400")
+        if not 0.1 <= args.admission_rate <= 100 or not 1 <= args.admission_burst <= 1000 or not 1 <= args.refusal_interval <= 3600:
+            p.error("admission-rate 0.1..100, admission-burst 1..1000, refusal-interval 1..3600")
         run_server(args.db, args.bind, args.port, allow_posting=args.allow_posting,
                    encoding=args.encoding, idle_timeout=args.idle_timeout, lifetime=args.session_timeout,
                    max_sessions=args.max_sessions, ansi=not args.plain,
-                   modem_link=not args.no_modem_link)
+                   modem_link=not args.no_modem_link, admission_rate=args.admission_rate,
+                   admission_burst=args.admission_burst, refusal_interval=args.refusal_interval)
         return
     if args.command == "boot":
         print(render_boot(args.db))
