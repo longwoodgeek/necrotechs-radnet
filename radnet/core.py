@@ -78,6 +78,7 @@ def damaged_events(db, *, log_chains=None):
     """Inspect stored hashes, structures and log chains in receipt order."""
     from .captains_log import validate_log_event
 
+    require_journal_schema(db)
     bad = []
     chains = {} if log_chains is None else log_chains
     for eid, raw, seq in db.execute(
@@ -106,6 +107,10 @@ def require_journal_schema(db):
     actual = [(row[1], row[2].upper(), row[3], row[5]) for row in columns]
     if actual != expected:
         raise JournalError("Unrecognized RadNet journal schema; original preserved")
+    # The legacy schema has no triggers on events. An unknown trigger could
+    # mutate preserved records during an otherwise valid append.
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND tbl_name='events'").fetchone():
+        raise JournalError("Unrecognized journal triggers; original preserved")
     # Check uniqueness on receipt sequence without trusting index names.
     unique_sequence = False
     for index in db.execute("PRAGMA index_list(events)"):

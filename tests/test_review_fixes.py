@@ -198,9 +198,10 @@ class CoreFixes(Temp):
         store.db.execute("UPDATE events SET envelope=? WHERE id=?", ("[" * 100000 + "]" * 100000, nested))
         store.db.execute("UPDATE events SET envelope=CAST(X'7B22FF' AS TEXT) WHERE id=?", (broken,))
         store.db.commit()
-        self.assertEqual(sorted(store.verify()), sorted([nested, broken]))
+        damaged = store.verify()
+        self.assertEqual(sorted(damaged), sorted([nested, broken]))
+        self.assertNotIn(good, damaged)
         store.close()
-        self.assertNotIn(good, [])
         self.assertIn("Journal", station_status(self.db))   # no crash
         Boards(self.db).boards()                             # no crash
 

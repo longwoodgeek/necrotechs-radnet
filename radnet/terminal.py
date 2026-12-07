@@ -83,7 +83,7 @@ def read_events(db_path, limit=20):
 def station_status(db_path, policy=None):
     from .station import load, StationError
     policy = policy or LOCAL
-    from .core import damaged_events, DEGRADED_NOTICE
+    from .core import damaged_events, DEGRADED_NOTICE, JournalError
     error = "No local journal found. Nothing has been created."
     journal_status = ""
     if Path(db_path).is_file():
@@ -95,6 +95,8 @@ def station_status(db_path, policy=None):
                     error = None
                     journal_status = ("Journal: readable; stored event hash and structure checks passed "
                                       "(records not listed here; authenticity not verified)")
+        except JournalError:
+            error = "Journal schema unrecognized; writes disabled. Preserve the original for review."
         except (sqlite3.Error, OSError):
             error = "Journal unavailable; inspect storage before writing."
     identity_path = Path(db_path).parent / "radnet-station.json"

@@ -75,7 +75,7 @@ def main():
             print(json.dumps(store.list(), indent=2, ensure_ascii=True))
         elif args.command == "verify":
             bad = store.verify()
-            print("Local content-hash check: " + ("PASS" if not bad else "FAIL"))
+            print("Local stored hash and structure checks (not authenticity): " + ("PASS" if not bad else "FAIL"))
             if bad:
                 print("\n".join(bad))
                 raise SystemExit(1)
