@@ -5,7 +5,10 @@ from pathlib import Path
 import unicodedata
 import uuid
 
+from .sidefile import read_bounded
+
 SCHEMA = 1
+REMOTE_IDENTITY_BYTES = 8192
 
 class StationError(ValueError):
     pass
@@ -27,15 +30,19 @@ def _validate(data):
         raise StationError("unexpected station identity fields")
     return data
 
-def load(path):
+def load(path, *, remote=False):
     """Read only. Missing identity is reported as absent, never silently generated."""
     path = Path(path)
     try:
+        if remote:
+            return _validate(json.loads(read_bounded(path, REMOTE_IDENTITY_BYTES).decode("utf-8")))
         with path.open("r", encoding="utf-8") as stream:
             return _validate(json.load(stream))
     except FileNotFoundError:
         return None
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+    except StationError:
+        raise
+    except (OSError, ValueError, RecursionError) as exc:
         raise StationError("station identity unreadable") from exc
 
 def initialize(path, label):
