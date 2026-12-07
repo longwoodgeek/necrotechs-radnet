@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 from .session_guard import SessionGuard
+from .admission import AdmissionBudget, RefusalSummary
 
 SESSION_TIMEOUT = 3600.0
 MAX_PENDING = 8192
@@ -321,7 +322,8 @@ class RadnetServer(socketserver.ThreadingTCPServer):
 
     def __init__(self, address, db_path, *, allow_posting=False, encoding="utf-8",
                  idle_timeout=300.0, max_sessions=4, max_line=4096, ansi=True,
-                 modem_link=True, log=None, settle=0.6, lifetime=SESSION_TIMEOUT):
+                 modem_link=True, log=None, settle=0.6, lifetime=SESSION_TIMEOUT,
+                 admission_rate=5.0, admission_burst=10, refusal_interval=60.0):
         self.db_path = db_path
         if allow_posting:
             raise ValueError('Remote posting requires authentication; --allow-posting is unavailable')
@@ -341,21 +343,26 @@ class RadnetServer(socketserver.ThreadingTCPServer):
         self.modem_link = modem_link
         self.settle = settle
         self.log = log or (lambda message: print(message, file=sys.stderr, flush=True))
+        self.admission = AdmissionBudget(admission_rate, admission_burst)
+        self.refusals = RefusalSummary(refusal_interval)
         self.slots = threading.BoundedSemaphore(max_sessions)
         super().__init__(address, SessionHandler)
 
     def process_request(self, request, client_address):
         """Reserve capacity before ThreadingMixIn can create a worker."""
-        if not self.slots.acquire(blocking=False):
+        rate_limited = not self.admission.allow()
+        if rate_limited or not self.slots.acquire(blocking=False):
+            self.refusals.record(rate_limited=rate_limited)
             try:
                 # Best-effort refusal: never wait on a saturated peer in accept loop.
                 request.setblocking(False)
-                request.send(b"RadNet: all lines busy. Try again later.\r\n")
+                message = (b"RadNet: connection rate limited. Try again later.\r\n"
+                           if rate_limited else b"RadNet: all lines busy. Try again later.\r\n")
+                request.send(message)
             except OSError:
                 pass
             finally:
                 self.shutdown_request(request)
-            self.log(f"radnet serve: refused {client_address[0]} (all lines busy)")
             return
         try:
             super().process_request(request, client_address)
@@ -363,6 +370,10 @@ class RadnetServer(socketserver.ThreadingTCPServer):
             # Thread creation/start failure: ownership never reached worker.
             self.slots.release()
             raise
+
+    def service_actions(self):
+        self.refusals.flush(self.log)
+        super().service_actions()
 
     def process_request_thread(self, request, client_address):
         try:
