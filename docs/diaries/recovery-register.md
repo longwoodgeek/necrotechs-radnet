@@ -13,3 +13,5 @@ Implementation: absent.
 Verification: absent.
 Enthusiasm: excessive.
 HONK.
+
+Series title approved 2026-12-07: [Bedtime Diaries: Stories from the FONT Lines](README.md). Existing entry numbering and wording unchanged.

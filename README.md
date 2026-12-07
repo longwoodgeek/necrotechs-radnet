@@ -66,3 +66,10 @@ RadNet project engineering and observations are led by Gerry Martin / LongwoodGe
 ## License
 
 Documentation and original example code in this launch kit are made available under the [MIT License](LICENSE), unless separately noted. Third-party projects retain their own licenses.
+## Contributor orientation and development diaries
+
+- [NOT — NecroTechs Onboarding & Training](docs/not/README.md)
+- [Selected NecroTechs Maxims](docs/not/MAXIMS.md)
+- [Bedtime Diaries: Stories from the FONT Lines](docs/diaries/README.md)
+
+These are orientation and historical materials, not release certification.
