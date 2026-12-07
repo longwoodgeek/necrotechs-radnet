@@ -25,7 +25,11 @@ class SideFileTests(unittest.TestCase):
 
     def test_exact_byte_boundary(self):
         self.identity.write_bytes(b"x" * 8)
-        self.assertEqual(read_bounded(self.identity, 8), b"x" * 8)
+        try:
+            result = read_bounded(self.identity, 8)
+        except ValueError as exc:
+            self.fail(f"Valid exact-limit file was rejected: {exc}")
+        self.assertEqual(result, b"x" * 8)
         with self.assertRaises(ValueError):
             read_bounded(self.identity, 7)
 
