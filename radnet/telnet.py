@@ -1,7 +1,6 @@
 """Opt-in TCP/telnet front end for the local RadNet terminal.
 
-Menus only: a session can never reach an OS shell. Read-only unless the operator
-starts the listener with posting allowed. Captain's Log export is always disabled
+Menus only: a session can never reach an OS shell. Unauthenticated sessions are read-only. Captain's Log export is always disabled
 for remote sessions. Nothing is authenticated; caller labels stay unverified.
 
 LFD3K-SM support: the modem can forward radio callers to this listener
@@ -9,6 +8,7 @@ LFD3K-SM support: the modem can forward radio callers to this listener
 the listener accepts and keeps the modem's link report for display. The report
 is modem-reported and unverified, and it is parsed as untrusted input.
 """
+import math
 import ipaddress
 import re
 import socket
@@ -16,6 +16,11 @@ import socketserver
 import sys
 import threading
 import time
+from .session_guard import SessionGuard
+
+SESSION_TIMEOUT = 3600.0
+BUSY_TIMEOUT = 1.0
+MAX_PENDING = 8192
 
 IAC, DONT, DO, WONT, WILL, SB, SE = 255, 254, 253, 252, 251, 250, 240
 OPT_ECHO, OPT_SGA, OPT_LINK = 1, 3, 90
@@ -95,9 +100,12 @@ class TelnetSession:
     """One telnet connection: option negotiation, server-side echo and line input."""
 
     def __init__(self, sock, *, encoding="utf-8", idle_timeout=300.0, max_line=4096, modem_link=True,
-                 on_link=None):
+                 on_link=None, lifetime=SESSION_TIMEOUT):
         if encoding not in ENCODINGS:
             raise ValueError("unsupported encoding")
+        if type(max_line) is not int or not 1 <= max_line <= MAX_PENDING:
+            raise ValueError('Invalid line limit')
+        self.guard = SessionGuard(idle_timeout, lifetime)
         self.sock = sock
         self.encoding = encoding
         self.idle_timeout = idle_timeout
@@ -117,7 +125,7 @@ class TelnetSession:
     # -- output -------------------------------------------------------------
     def send_raw(self, data):
         try:
-            self.sock.sendall(bytes(data))
+            self.guard.sendall(self.sock, bytes(data))
         except OSError as exc:
             raise Disconnected() from exc
 
@@ -144,7 +152,13 @@ class TelnetSession:
             chunk = self._recv(timeout=left, idle_ok=True)
             if chunk is None:
                 break
-            self._pending.extend(self._feed(chunk))
+            self._queue(chunk)
+
+    def _queue(self, chunk):
+        data = self._feed(chunk)
+        if len(self._pending) + len(data) > MAX_PENDING:
+            raise Disconnected('Pending input limit exceeded')
+        self._pending.extend(data)
 
     def _reply(self, verb, opt):
         if (verb, opt) not in self._answered:
@@ -229,10 +243,14 @@ class TelnetSession:
 
     # -- input --------------------------------------------------------------
     def _recv(self, timeout, idle_ok=False):
-        self.sock.settimeout(timeout)
         try:
+            self.guard.arm(self.sock, timeout)
             chunk = self.sock.recv(1024)
         except socket.timeout:
+            try:
+                self.guard.remaining()
+            except TimeoutError as exc:
+                raise Disconnected('Session deadline exceeded') from exc
             if idle_ok:
                 return None
             raise
@@ -247,13 +265,17 @@ class TelnetSession:
             self.write(prompt)
         line = bytearray()
         while True:
+            try:
+                self.guard.remaining()
+            except TimeoutError as exc:
+                raise Disconnected('Session deadline exceeded') from exc
             if not self._pending:
                 try:
                     chunk = self._recv(self.idle_timeout)
                 except socket.timeout:
                     self.write("\nIdle timeout. Disconnecting.\n")
                     raise Disconnected()
-                self._pending.extend(self._feed(chunk))
+                self._queue(chunk)
                 continue
             b = self._pending.pop(0)
             if self._last_cr:
@@ -264,7 +286,11 @@ class TelnetSession:
                 self._last_cr = b == 13
                 if self._echo:
                     self.send_raw(b"\r\n")
-                return line.decode(self.encoding, errors="replace")
+                try:
+                    return line.decode(self.encoding, errors="strict")
+                except UnicodeDecodeError as exc:
+                    self.writeline("Invalid input encoding. Disconnecting.")
+                    raise Disconnected("Invalid input encoding") from exc
             if b in (8, 127):
                 if line:
                     line.pop()
@@ -276,8 +302,8 @@ class TelnetSession:
             if b < 32:
                 continue
             if len(line) >= self.max_line:
-                self.send_raw(b"\x07")
-                continue
+                self.writeline("Input too long. Disconnecting.")
+                raise Disconnected("Input too long")
             line.append(b)
             if self._echo:
                 self.send_raw(bytes([b]) if b != IAC else b"\xff\xff")
@@ -296,10 +322,18 @@ class RadnetServer(socketserver.ThreadingTCPServer):
 
     def __init__(self, address, db_path, *, allow_posting=False, encoding="utf-8",
                  idle_timeout=300.0, max_sessions=4, max_line=4096, ansi=True,
-                 modem_link=True, log=None, settle=0.6):
+                 modem_link=True, log=None, settle=0.6, lifetime=SESSION_TIMEOUT):
         self.db_path = db_path
         if allow_posting:
             raise ValueError('Remote posting requires authentication; --allow-posting is unavailable')
+        if encoding not in ENCODINGS or type(max_line) is not int or not 1 <= max_line <= MAX_PENDING:
+            raise ValueError('Invalid encoding or line limit')
+        if type(max_sessions) is not int or not 1 <= max_sessions <= 32:
+            raise ValueError('Invalid session limit')
+        if not math.isfinite(settle) or settle < 0:
+            raise ValueError('Invalid negotiation interval')
+        SessionGuard(idle_timeout, lifetime)  # validate before binding
+        self.lifetime = lifetime
         self.allow_posting = False
         self.encoding = encoding
         self.idle_timeout = idle_timeout
@@ -319,6 +353,7 @@ class SessionHandler(socketserver.BaseRequestHandler):
         peer = self.client_address[0]
         if not server.slots.acquire(blocking=False):
             try:
+                self.request.settimeout(BUSY_TIMEOUT)
                 self.request.sendall(b"RadNet: all lines busy. Try again later.\r\n")
             except OSError:
                 pass
@@ -326,6 +361,7 @@ class SessionHandler(socketserver.BaseRequestHandler):
             return
         session = TelnetSession(self.request, encoding=server.encoding,
                                 idle_timeout=server.idle_timeout, max_line=server.max_line,
+                                lifetime=server.lifetime,
                                 modem_link=server.modem_link,
                                 on_link=lambda link: server.log(
                                     f"radnet serve: caller {peer} {describe_caller(link)}"))
