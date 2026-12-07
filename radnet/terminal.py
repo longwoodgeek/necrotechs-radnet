@@ -111,7 +111,7 @@ def station_status(db_path, policy=None, *, remote_read=False):
     identity_path = Path(db_path).parent / "radnet-station.json"
     identification = "NOT CONFIGURED"
     try:
-        identity = load(identity_path)
+        identity = load(identity_path, remote=policy.remote or remote_read)
         if identity is None:
             station_lines = ["Station identity: NOT CONFIGURED"]
         else:
@@ -180,7 +180,7 @@ def page(choice, db_path, policy=None, *, remote_read=False):
         if policy is not None and policy.remote:
             link = policy.link() if callable(policy.link) else None
             return dashboard(db_path, remote=True, link=link)
-        return dashboard(db_path)
+        return dashboard(db_path, remote=remote_read)
     if choice == "6":
         return ("EMERGENCY INFORMATION\n"
                 "PROTOTYPE ONLY — NOT AN EMERGENCY SERVICE.\n"
@@ -429,7 +429,7 @@ def run(db_path, *, ansi=False, input_fn=input, output_fn=print, policy=None):
                 output_fn("\nCapability console closed.")
                 return
             if selection == "1":
-                output_fn(evidence_listing(db_path))
+                output_fn(evidence_listing(db_path, remote=policy.remote))
         else:
             output_fn(colorize_status(page(choice, db_path, policy), ansi=ansi) if choice == "2" else paint(page(choice, db_path, policy), ansi))
 
