@@ -180,7 +180,7 @@ def page(choice, db_path, policy=None, *, remote_read=False):
         if policy is not None and policy.remote:
             link = policy.link() if callable(policy.link) else None
             return dashboard(db_path, remote=True, link=link)
-        return dashboard(db_path, remote=remote_read)
+        return dashboard(db_path, remote_read=remote_read)
     if choice == "6":
         return ("EMERGENCY INFORMATION\n"
                 "PROTOTYPE ONLY — NOT AN EMERGENCY SERVICE.\n"
