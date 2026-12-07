@@ -43,7 +43,7 @@ def session_capabilities(remote=False, link=None):
     return (("caller.session", "CALLER", describe_caller(link)), *rows)
 
 
-def dashboard(db_path, width=None, *, remote=False, link=None):
+def dashboard(db_path, width=None, *, remote=False, link=None, remote_read=False):
     """Read-only status view; compact layout for narrow terminal windows."""
     width = terminal_width(width)
     path = evidence_path(db_path)
@@ -51,7 +51,7 @@ def dashboard(db_path, width=None, *, remote=False, link=None):
              "LOCAL / UNVERIFIED",
              "NO LIVE HARDWARE PROBES", ""]
     try:
-        records = read_evidence(path, remote=remote)
+        records = read_evidence(path, remote=remote or remote_read)
     except (CapabilityError, OSError, UnicodeError):
         return wrapped(lines + ["[ERROR] Capability evidence unreadable; no records trusted."], width)
     for key, label, baseline in session_capabilities(remote, link):
