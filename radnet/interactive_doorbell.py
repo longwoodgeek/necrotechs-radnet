@@ -66,7 +66,7 @@ def read_selection(conn, *, guard=None):
 
 def registry_body(db_path, width):
     """Avoid duplicating menu instructions already owned by the session."""
-    return dashboard(db_path, width).removesuffix(
+    return dashboard(db_path, width, remote=True).removesuffix(
         "[1] VIEW CAPABILITY EVIDENCE\n[0] RETURN"
     )
 
@@ -221,7 +221,7 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT, 
                     send("Returned to main menu.\n" + WELCOME.split("\n> ")[0])
                 elif choice == "1":
                     screen = "evidence"
-                    send(evidence_listing(db_path, width))
+                    send(evidence_listing(db_path, width, remote=True))
                 else:
                     send("Unknown selection.\nNo commands executed.")
             elif screen == "evidence":
