@@ -17,4 +17,8 @@ Founding SysOp approved beginning recovery development and explicitly required p
 ## Qualification
 Same-code replay; different-code sequential and overlapping attempts; issuance/rotation invalidation; wrong account/code; rollback; revocation; locks/suspension; system exclusion; reopen persistence; no plaintext storage; unchanged identity; full regression and warning audit. Cross-process concurrency and resource qualification remain required.
 
-Recover the credential, not the authority (proposed maxim; not separately ratified).
+## Ratified maxim (DECIDED)
+
+**Recover the credential, not the authority.**
+
+Founding SysOp Gerry explicitly ratified this maxim (R&I) on 2026-12-07. Credential recovery must never confer new authority, bypass administrative restrictions, or alter permanent identity.
