@@ -3,7 +3,7 @@ import json
 from contextlib import closing
 import re
 import sqlite3
-import unicodedata
+from .text_policy import bounded_text
 from datetime import datetime, timezone
 from pathlib import Path
 import os
@@ -15,14 +15,11 @@ class LogError(ValueError):
 
 
 def text(value, name, limit):
-    if (not isinstance(value, str) or not value.strip() or len(value) > limit
-            # Control (Cc, incl. C1), format (Cf, incl. bidi) and lone surrogates (Cs) only.
-            # Not Cn/Co: "unassigned" depends on the Python's Unicode version, so a newer
-            # emoji written on one machine would make the whole log unreadable on an older one.
-            or any(unicodedata.category(ch) in ('Cc', 'Cf', 'Cs') and ch not in '\n\t'
-                   for ch in value)):
-        raise LogError(f'{name} must be 1..{limit} characters without control/format characters')
-    return value.strip()
+    try:
+        return bounded_text(value, name, limit)
+    except ValueError as exc:
+        raise LogError(str(exc)) from exc
+
 
 
 def identifier(value):

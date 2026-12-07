@@ -1,7 +1,7 @@
 """Local bounded message-board service. Authors are unverified."""
 import json
 import sqlite3
-import unicodedata
+from .text_policy import bounded_text
 from contextlib import closing
 from pathlib import Path
 from .core import EventStore, kind_marker, JournalError, JournalDegraded
@@ -16,15 +16,11 @@ class BoardError(ValueError):
 
 
 def bounded(value, name, limit):
-    if not isinstance(value, str):
-        raise BoardError(f"{name} must be 1..{limit} characters")
-    value = value.strip()
-    if not value or len(value) > limit:
-        raise BoardError(f"{name} must be 1..{limit} characters")
-    # Cc covers C0, DEL and C1 (8-bit CSI); Cf covers bidi overrides; Cs lone surrogates.
-    if any(unicodedata.category(ch) in ("Cc", "Cf", "Cs") and ch not in "\n\t" for ch in value):
-        raise BoardError(f"{name} contains control characters")
-    return value
+    try:
+        return bounded_text(value, name, limit)
+    except ValueError as exc:
+        raise BoardError(str(exc)) from exc
+
 
 
 def _body(event):

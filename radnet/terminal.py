@@ -9,6 +9,7 @@ from contextlib import closing
 import sys
 import unicodedata
 from .colors import colorize_status
+from .text_policy import display_text, RAW_FIELD_LIMIT, UNSAFE_CATEGORIES
 
 BANNER = """+----------------------------------------------+
 |          N E C R O T E C H S                 |
@@ -54,9 +55,8 @@ def origin_label(origin):
 
 
 def safe_text(value, limit=180):
-    # Strip control/format characters, including ANSI ESC, from untrusted event text.
-    cleaned = ''.join(ch if unicodedata.category(ch)[0] != 'C' else ' ' for ch in str(value))
-    return cleaned[:limit]
+    return display_text(value, limit)
+
 
 
 def read_events(db_path, limit=20):
@@ -288,19 +288,23 @@ def interactive_log(db_path, input_fn, output_fn, policy=None):
     policy = policy or LOCAL
     service = CaptainsLog(db_path)
 
-    def ask(prompt, limit):
+    def ask(prompt, limit, *, normalize=False):
         value = input_fn(prompt)
-        if len(value) > limit:
+        if len(value) > RAW_FIELD_LIMIT:
+            raise LogError('Input exceeds raw field limit')
+        if normalize and any(unicodedata.category(ch) in UNSAFE_CATEGORIES and ch not in '\n\t' for ch in value):
+            raise LogError('Input contains control characters')
+        if len(value.strip() if normalize else value) > limit:
             raise LogError(f'Input exceeds {limit} characters')
         return value
 
     def fields():
-        author = ask('Operator label (unverified, max 32): ', 32)
-        title = ask('Title (max 100): ', 100)
-        body = ask('Entry (one line, max 4000): ', 4000)
-        claimed = ask('Claimed time (ISO 8601 with offset; blank = none): ', 64).strip()
-        source = ask('Claimed time source (blank = not supplied): ', 200).strip()
-        uncertainty = ask('Claimed time uncertainty (blank = unknown): ', 200).strip()
+        author = ask('Operator label (unverified, max 32): ', 32, normalize=True)
+        title = ask('Title (max 100): ', 100, normalize=True)
+        body = ask('Entry (one line, max 4000): ', 4000, normalize=True)
+        claimed = ask('Claimed time (ISO 8601 with offset; blank = none): ', 64, normalize=True).strip()
+        source = ask('Claimed time source (blank = not supplied): ', 200, normalize=True).strip()
+        uncertainty = ask('Claimed time uncertainty (blank = unknown): ', 200, normalize=True).strip()
         return author, title, body, dict(claimed_time=claimed or None,
                                         time_source=source or 'not supplied',
                                         uncertainty=uncertainty or 'unknown')

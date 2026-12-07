@@ -2,7 +2,7 @@
 
 Color is supplementary: explicit severity words remain in plain output.
 """
-import re
+from .text_policy import display_text
 
 RESET = "\x1b[0m"
 COLORS = {
@@ -12,7 +12,6 @@ COLORS = {
     "ERROR": "\x1b[31m",
     "CRITICAL": "\x1b[1;31m",
 }
-_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 
 def severity(level, message, *, ansi=False):
@@ -20,7 +19,7 @@ def severity(level, message, *, ansi=False):
     level = str(level).upper()
     if level not in COLORS:
         raise ValueError("unknown severity")
-    clean = _CONTROL.sub(" ", str(message))
+    clean = display_text(message, len(str(message)))
     text = f"[{level}] {clean}"
     return f"{COLORS[level]}{text}{RESET}" if ansi else text
 
