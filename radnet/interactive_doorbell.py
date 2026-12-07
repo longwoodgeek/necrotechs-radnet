@@ -66,7 +66,7 @@ def read_selection(conn, *, guard=None):
 
 def registry_body(db_path, width):
     """Avoid duplicating menu instructions already owned by the session."""
-    return dashboard(db_path, width, remote=True).removesuffix(
+    return dashboard(db_path, width, remote_read=True).removesuffix(
         "[1] VIEW CAPABILITY EVIDENCE\n[0] RETURN"
     )
 
