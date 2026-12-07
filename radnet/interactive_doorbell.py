@@ -6,10 +6,12 @@ import argparse
 import socket
 
 from .doorbell import HOST, MAX_LINE
+from .session_guard import SessionGuard
 
 # Interactive reading sessions have their own timeout; the one-shot
 # Doorbell remains deliberately short-lived.
 INTERACTIVE_TIMEOUT = 300.0
+INTERACTIVE_LIFETIME = 1800.0
 from .terminal import page
 from .presentation import render_remote, normalized_width
 from .capability_screen import dashboard, evidence_listing
@@ -29,15 +31,20 @@ WELCOME = ("RADNET:// PRIVATE PREVIEW\n"
            "[7] CAPABILITIES\n[0] DISCONNECT\n")
 
 
-def send_text(conn, message, width=None):
-    conn.sendall(render_remote(message, width).encode("utf-8"))
+def send_text(conn, message, width=None, *, guard=None):
+    payload = render_remote(message, width).encode("utf-8")
+    if guard is None:
+        conn.sendall(payload)
+    else:
+        guard.sendall(conn, payload)
 
 
-def read_selection(conn):
+def read_selection(conn, *, guard=None):
     """Return (selection, reason). One line, bounded, EOF-aware."""
+    receive = conn.recv if guard is None else lambda size: guard.recv(conn, size)
     data = bytearray()
     while True:
-        char = conn.recv(1)
+        char = receive(1)
         if not char:
             return None, "eof"
         if char in (b"\r", b"\n"):
@@ -46,7 +53,7 @@ def read_selection(conn):
         if len(data) > MAX_LINE:
             drained = 0
             while drained < MAX_DRAIN:
-                chunk = conn.recv(min(256, MAX_DRAIN - drained))
+                chunk = receive(min(256, MAX_DRAIN - drained))
                 if not chunk or b"\n" in chunk or b"\r" in chunk:
                     break
                 drained += len(chunk)
@@ -64,10 +71,13 @@ def registry_body(db_path, width):
     )
 
 
-def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT):
+def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT, *, lifetime=INTERACTIVE_LIFETIME):
     """Finite read-only session with explicit per-client navigation state."""
-    conn.settimeout(idle_timeout)
+    guard = SessionGuard(idle_timeout, lifetime)
     width = normalized_width(width)
+
+    def send(message):
+        send_text(conn, message, width, guard=guard)
     screen = "main"
     boards = []
     posts = []
@@ -79,146 +89,147 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT):
     revision_records = []
     revision_page = 1
     try:
-        send_text(conn, WELCOME + "\n> ", width)
+        send(WELCOME + "\n> ")
         for _ in range(MAX_SELECTIONS):
-            choice, error = read_selection(conn)
+            choice, error = read_selection(conn, guard=guard)
+            guard.remaining()
             if error == "eof":
                 return
             if error == "oversized":
-                send_text(conn, "Input too long. Disconnected.", width)
+                send("Input too long. Disconnected.")
                 return
             if error == "invalid":
-                send_text(conn, "Invalid encoding. Disconnected.", width)
+                send("Invalid encoding. Disconnected.")
                 return
 
             if screen == "main":
                 if is_marshmello(choice):
-                    send_text(conn, goose_message(), width)
+                    send(goose_message())
                 elif choice == "0":
-                    send_text(conn, "Disconnected.", width)
+                    send("Disconnected.")
                     return
                 elif choice == "1":
                     screen = "boards"
                     body, boards = board_list(db_path)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice == "3":
                     screen = "log"
                     log_page = 1
                     body, log_records = entries(db_path, log_page)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice == "7":
                     screen = "registry"
-                    send_text(conn, registry_body(db_path, width), width)
+                    send(registry_body(db_path, width))
                 elif len(choice) == 1 and choice in "2456":
-                    send_text(conn, page(choice, db_path, remote_read=True), width)
+                    send(page(choice, db_path, remote_read=True))
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "boards":
                 if choice == "0":
                     screen = "main"
-                    send_text(conn, "Returned to main menu.\n" + WELCOME, width)
+                    send("Returned to main menu.\n" + WELCOME)
                 elif choice.isascii() and choice.isdecimal() and 1 <= int(choice) <= len(boards):
                     selected_board = boards[int(choice) - 1]
                     page_number = 1
                     screen = "posts"
                     body, posts = post_list(db_path, selected_board, page_number)
-                    send_text(conn, body, width)
+                    send(body)
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "posts":
                 if choice == "0":
                     screen = "boards"
                     body, boards = board_list(db_path)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice == ">" and len(posts) == 10 and page_number < 10000:
                     page_number += 1
                     body, posts = post_list(db_path, selected_board, page_number)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice == "<" and page_number > 1:
                     page_number -= 1
                     body, posts = post_list(db_path, selected_board, page_number)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice.isascii() and choice.isdecimal() and 1 <= int(choice) <= len(posts):
                     screen = "post"
-                    send_text(conn, post_detail(posts[int(choice) - 1]), width)
+                    send(post_detail(posts[int(choice) - 1]))
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "post":
                 if choice == "0":
                     screen = "posts"
                     body, posts = post_list(db_path, selected_board, page_number)
-                    send_text(conn, body, width)
+                    send(body)
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "log":
                 if choice == "0":
                     screen = "main"
-                    send_text(conn, "Returned to main menu.\n" + WELCOME.split("\n> ")[0], width)
+                    send("Returned to main menu.\n" + WELCOME.split("\n> ")[0])
                 elif choice == ">" and len(log_records) == 10 and log_page < 10000:
                     log_page += 1
                     body, log_records = entries(db_path, log_page)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice == "<" and log_page > 1:
                     log_page -= 1
                     body, log_records = entries(db_path, log_page)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice.isascii() and choice.isdecimal() and 1 <= int(choice) <= len(log_records):
                     selected_log = log_records[int(choice) - 1]
                     screen = "log_detail"
-                    send_text(conn, detail(selected_log), width)
+                    send(detail(selected_log))
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "log_detail":
                 if choice == "0":
                     screen = "log"
                     body, log_records = entries(db_path, log_page)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice.lower() == "h":
                     screen = "log_history"
                     revision_page = 1
                     body, revision_records = revisions(db_path, selected_log["entry_id"], revision_page)
-                    send_text(conn, body, width)
+                    send(body)
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "log_history":
                 if choice == "0":
                     screen = "log_detail"
-                    send_text(conn, detail(selected_log), width)
+                    send(detail(selected_log))
                 elif choice == ">" and len(revision_records) == 10 and revision_page < 10000:
                     revision_page += 1
                     body, revision_records = revisions(db_path, selected_log["entry_id"], revision_page)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice == "<" and revision_page > 1:
                     revision_page -= 1
                     body, revision_records = revisions(db_path, selected_log["entry_id"], revision_page)
-                    send_text(conn, body, width)
+                    send(body)
                 elif choice.isascii() and choice.isdecimal() and 1 <= int(choice) <= len(revision_records):
                     screen = "log_revision"
-                    send_text(conn, detail(revision_records[int(choice) - 1]), width)
+                    send(detail(revision_records[int(choice) - 1]))
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "log_revision":
                 if choice == "0":
                     screen = "log_history"
                     body, revision_records = revisions(db_path, selected_log["entry_id"], revision_page)
-                    send_text(conn, body, width)
+                    send(body)
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "registry":
                 if choice == "0":
                     screen = "main"
-                    send_text(conn, "Returned to main menu.\n" + WELCOME.split("\n> ")[0], width)
+                    send("Returned to main menu.\n" + WELCOME.split("\n> ")[0])
                 elif choice == "1":
                     screen = "evidence"
-                    send_text(conn, evidence_listing(db_path, width), width)
+                    send(evidence_listing(db_path, width))
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
             elif screen == "evidence":
                 if choice == "0":
                     screen = "registry"
-                    send_text(conn, registry_body(db_path, width), width)
+                    send(registry_body(db_path, width))
                 else:
-                    send_text(conn, "Unknown selection.\nNo commands executed.", width)
+                    send("Unknown selection.\nNo commands executed.")
 
             if screen == "main":
                 prompt = "> "
@@ -240,16 +251,17 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT):
                 prompt = "[1] EVIDENCE  [0] RETURN\n> "
             else:
                 prompt = "[0] RETURN TO REGISTRY\n> "
-            send_text(conn, prompt.rstrip(), width)
-        send_text(conn, "Session limit reached. Disconnected.", width)
-    except (socket.timeout, BrokenPipeError, ConnectionResetError):
+            send(prompt.rstrip())
+        send("Session limit reached. Disconnected.")
+    except OSError:
         return
 
 
-def serve(db_path, port=0, ready=None, stop=None, width=None, idle_timeout=INTERACTIVE_TIMEOUT):
+def serve(db_path, port=0, ready=None, stop=None, width=None, idle_timeout=INTERACTIVE_TIMEOUT, *, lifetime=INTERACTIVE_LIFETIME):
     """Only IPv4 loopback; serial connections; no background worker threads."""
     if not 0 <= port <= 65535:
         raise ValueError("Invalid port")
+    SessionGuard(idle_timeout, lifetime)  # validate before binding
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind((HOST, port))
@@ -263,7 +275,7 @@ def serve(db_path, port=0, ready=None, stop=None, width=None, idle_timeout=INTER
             except socket.timeout:
                 continue
             with conn:
-                handle_session(conn, db_path, width, idle_timeout)
+                handle_session(conn, db_path, width, idle_timeout, lifetime=lifetime)
 
 
 if __name__ == "__main__":
@@ -272,8 +284,11 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--width", type=int, default=36, help="client display columns (24-160)")
     parser.add_argument("--idle-timeout", type=float, default=INTERACTIVE_TIMEOUT, help="socket idle timeout in seconds (default: 300)")
+    parser.add_argument("--session-timeout", type=float, default=INTERACTIVE_LIFETIME, help="absolute socket session lifetime (default: 1800)")
     args = parser.parse_args()
     print(f"RadNet interactive preview on {HOST}:{args.port} (READ ONLY; NO AUTH)", flush=True)
     if not 1 <= args.idle_timeout <= 86400:
         parser.error("--idle-timeout must be between 1 and 86400 seconds")
-    serve(args.db, args.port, width=args.width, idle_timeout=args.idle_timeout)
+    if not 1 <= args.session_timeout <= 86400:
+        parser.error("--session-timeout must be between 1 and 86400 seconds")
+    serve(args.db, args.port, width=args.width, idle_timeout=args.idle_timeout, lifetime=args.session_timeout)
