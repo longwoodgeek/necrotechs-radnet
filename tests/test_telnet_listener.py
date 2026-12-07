@@ -3,6 +3,8 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import Mock
+from radnet.session_guard import SessionGuard
 from pathlib import Path
 
 from radnet.boards import Boards
@@ -126,8 +128,55 @@ class SessionTests(unittest.TestCase):
     def test_line_cap(self):
         sock = FakeSocket([b"x" * 50 + b"\r\n"])
         session = TelnetSession(sock, max_line=10)
-        self.assertEqual(session.readline(), "x" * 10)
-        self.assertIn(b"\x07", bytes(sock.sent))
+        with self.assertRaises(Disconnected):
+            session.readline()
+        self.assertIn(b"Input too long", bytes(sock.sent))
+
+    def test_oversized_valid_prefix_never_executes(self):
+        session = TelnetSession(FakeSocket([b"2x\n"]), max_line=1)
+        with self.assertRaises(Disconnected):
+            session.readline()
+
+    def test_strict_encoding(self):
+        for encoding, payload in (("utf-8", b"\xc3\n"), ("ascii", b"\x80\n")):
+            with self.subTest(encoding=encoding):
+                session = TelnetSession(FakeSocket([payload]), encoding=encoding)
+                with self.assertRaises(Disconnected):
+                    session.readline()
+        self.assertEqual(TelnetSession(FakeSocket(["é\n".encode()])).readline(), "é")
+
+    def test_pending_input_limit(self):
+        session = TelnetSession(FakeSocket())
+        for _ in range(8):
+            session._queue(b"x" * 1024)
+        with self.assertRaises(Disconnected):
+            session._queue(b"x")
+        self.assertEqual(len(session._pending), 8192)
+
+    def test_deadline_applies_even_to_buffered_input(self):
+        now = [0.0]
+        session = TelnetSession(FakeSocket())
+        session.guard = SessionGuard(15, 30, clock=lambda: now[0])
+        session._queue(b"2\n")
+        now[0] = 30
+        with self.assertRaises(Disconnected):
+            session.readline()
+
+    def test_send_after_deadline_rejected(self):
+        now = [0.0]
+        sock = FakeSocket()
+        session = TelnetSession(sock)
+        session.guard = SessionGuard(15, 30, clock=lambda: now[0])
+        now[0] = 30
+        with self.assertRaises(Disconnected):
+            session.send_raw(b"x")
+        self.assertEqual(sock.sent, b"")
+
+    def test_invalid_server_limits_rejected_before_bind(self):
+        for options in ({"lifetime": 0}, {"idle_timeout": float("nan")},
+                        {"max_sessions": 0}, {"max_line": 0}, {"settle": float("inf")}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                RadnetServer(("127.0.0.1", 0), "unused", **options)
 
     def test_newlines_become_crlf(self):
         sock = FakeSocket()
