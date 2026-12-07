@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 from radnet.admission import AdmissionBudget
 from radnet.boards import Boards
+from radnet.core import EventStore
 from radnet.captains_log import CaptainsLog
 from radnet.doorbell import handle_client
 from radnet.interactive_doorbell import handle_session
@@ -24,6 +25,11 @@ class SecurityIntegrationTests(unittest.TestCase):
         self.board = Boards(self.path).create_board("General", "SysOp")
         Boards(self.path).post(self.board, "SysOp", "Reference", "Preserve me")
         CaptainsLog(self.path).create("SysOp", "Log", "Original")
+        store = EventStore(self.path)
+        try:
+            store.append("message.create", "SysOp", "Legacy recovery reference")
+        finally:
+            store.close()
         self.before = self.path.read_bytes()
 
     def exchange(self, handler, command):
@@ -48,13 +54,15 @@ class SecurityIntegrationTests(unittest.TestCase):
     def assert_preserved(self):
         self.assertEqual(self.path.read_bytes(), self.before)
         with closing(sqlite3.connect(self.path)) as db:
-            self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone(), (3,))
+            self.assertEqual(db.execute("SELECT count(*) FROM events").fetchone(), (4,))
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
     def test_one_shot_budget_failure_then_recovery(self):
         with patch("radnet.sqlite_read.MAX_REMOTE_RESULT_BYTES", 1):
             self.assertIn("unavailable", self.exchange(handle_client, b"1\n").lower())
-        self.assertIn("RECENT LOCAL EVENTS", self.exchange(handle_client, b"1\n"))
+        response = self.exchange(handle_client, b"1\n")
+        self.assertIn("RECENT LOCAL EVENTS", response)
+        self.assertIn("Legacy recovery reference", response)
         self.assert_preserved()
 
     def test_interactive_budget_failure_then_recovery(self):
