@@ -19,7 +19,6 @@ import time
 from .session_guard import SessionGuard
 
 SESSION_TIMEOUT = 3600.0
-BUSY_TIMEOUT = 1.0
 MAX_PENDING = 8192
 
 IAC, DONT, DO, WONT, WILL, SB, SE = 255, 254, 253, 252, 251, 250, 240
@@ -345,20 +344,39 @@ class RadnetServer(socketserver.ThreadingTCPServer):
         self.slots = threading.BoundedSemaphore(max_sessions)
         super().__init__(address, SessionHandler)
 
+    def process_request(self, request, client_address):
+        """Reserve capacity before ThreadingMixIn can create a worker."""
+        if not self.slots.acquire(blocking=False):
+            try:
+                # Best-effort refusal: never wait on a saturated peer in accept loop.
+                request.setblocking(False)
+                request.send(b"RadNet: all lines busy. Try again later.\r\n")
+            except OSError:
+                pass
+            finally:
+                self.shutdown_request(request)
+            self.log(f"radnet serve: refused {client_address[0]} (all lines busy)")
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            # Thread creation/start failure: ownership never reached worker.
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            # Includes handler construction, logging, and request cleanup failures.
+            self.slots.release()
+
 
 class SessionHandler(socketserver.BaseRequestHandler):
     def handle(self):
         from .terminal import SessionPolicy, run
         server = self.server
         peer = self.client_address[0]
-        if not server.slots.acquire(blocking=False):
-            try:
-                self.request.settimeout(BUSY_TIMEOUT)
-                self.request.sendall(b"RadNet: all lines busy. Try again later.\r\n")
-            except OSError:
-                pass
-            server.log(f"radnet serve: refused {peer} (all lines busy)")
-            return
         session = TelnetSession(self.request, encoding=server.encoding,
                                 idle_timeout=server.idle_timeout, max_line=server.max_line,
                                 lifetime=server.lifetime,
@@ -376,7 +394,6 @@ class SessionHandler(socketserver.BaseRequestHandler):
         except (Disconnected, OSError):
             pass
         finally:
-            server.slots.release()
             kind = (session.link or {}).get("kind", "tcp")
             server.log(f"radnet serve: session closed from {peer} ({kind})")
 
