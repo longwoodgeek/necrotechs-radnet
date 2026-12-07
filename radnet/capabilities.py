@@ -8,6 +8,12 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .sidefile import read_bounded
+
+REMOTE_EVIDENCE_BYTES = 1024 * 1024
+REMOTE_RECORD_BYTES = 65536
+REMOTE_RECORDS = 4096
+
 VALID_RESULTS = frozenset({"pass", "fail", "unknown"})
 VALID_METHODS = frozenset({"manual", "automated", "simulation"})
 
@@ -48,11 +54,33 @@ def append_evidence(path, capability_id, result, method, source, *, detail=""):
     return record
 
 
-def read_evidence(path):
+def read_evidence(path, *, remote=False):
     """Read all observations in file order, refusing malformed lines."""
     destination = Path(path)
     if not destination.exists():
         return []
+    if remote:
+        try:
+            raw = read_bounded(destination, REMOTE_EVIDENCE_BYTES)
+            records = []
+            lines = raw.split(b"\n")
+            if lines[-1] == b"":
+                lines.pop()
+            for line in lines:
+                if len(line) > REMOTE_RECORD_BYTES or len(records) >= REMOTE_RECORDS:
+                    raise CapabilityError("Remote evidence budget exceeded")
+                item = json.loads(line.decode("utf-8"))
+                if (not isinstance(item, dict) or item.get("schema") != 1
+                        or not isinstance(item.get("capability_id"), str)
+                        or not isinstance(item.get("result"), str)
+                        or item["result"] not in VALID_RESULTS):
+                    raise CapabilityError("Invalid evidence record")
+                records.append(item)
+            return records
+        except FileNotFoundError:
+            return []
+        except (ValueError, OSError, RecursionError) as exc:
+            raise CapabilityError("Remote evidence unavailable") from exc
     records = []
     with destination.open("r", encoding="utf-8") as handle:
         for index, line in enumerate(handle, 1):
