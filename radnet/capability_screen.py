@@ -51,7 +51,7 @@ def dashboard(db_path, width=None, *, remote=False, link=None):
              "LOCAL / UNVERIFIED",
              "NO LIVE HARDWARE PROBES", ""]
     try:
-        records = read_evidence(path)
+        records = read_evidence(path, remote=remote)
     except (CapabilityError, OSError, UnicodeError):
         return wrapped(lines + ["[ERROR] Capability evidence unreadable; no records trusted."], width)
     for key, label, baseline in session_capabilities(remote, link):
@@ -70,12 +70,12 @@ def dashboard(db_path, width=None, *, remote=False, link=None):
               "[1] VIEW CAPABILITY EVIDENCE", "[0] RETURN"]
     return wrapped(lines, width)
 
-def evidence_listing(db_path, width=None):
+def evidence_listing(db_path, width=None, *, remote=False):
     """Show bounded recent historical records, sanitizing untrusted strings."""
     from .terminal import safe_text
     width = terminal_width(width)
     try:
-        records = read_evidence(evidence_path(db_path))
+        records = read_evidence(evidence_path(db_path), remote=remote)
     except (CapabilityError, OSError, UnicodeError):
         return "[ERROR] Capability evidence unreadable."
     lines = ["CAPABILITY EVIDENCE // LOCAL HISTORICAL OBSERVATIONS", "NOT PROOF OF CURRENT CONNECTIVITY"]
