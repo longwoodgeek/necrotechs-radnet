@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from contextlib import closing
 
 from radnet.core import EventStore
 from radnet.boards import Boards
@@ -18,7 +19,7 @@ class TransactionOwnershipTests(unittest.TestCase):
         self.addCleanup(self.store.close)
 
     def count(self):
-        with sqlite3.connect(self.path) as reader:
+        with closing(sqlite3.connect(self.path)) as reader:
             return reader.execute("SELECT COUNT(*) FROM events").fetchone()[0]
 
     def test_standalone_append_commits(self):
