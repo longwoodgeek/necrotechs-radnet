@@ -2,9 +2,9 @@
 import json
 import sqlite3
 from .text_policy import bounded_text
-from contextlib import closing
 from pathlib import Path
 from .core import EventStore, kind_marker, JournalError, JournalDegraded
+from .sqlite_read import read_connection
 
 BOARD_LIMIT = 100
 PAGE_SIZE = 10
@@ -38,8 +38,9 @@ def _title(data):
 
 
 class Boards:
-    def __init__(self, path):
+    def __init__(self, path, *, remote=False):
         self.path = Path(path)
+        self.remote = remote
 
     def _rows(self, db, kinds):
         """(id, envelope) of the given kinds in receipt order, from one connection."""
@@ -60,7 +61,7 @@ class Boards:
         if not self.path.is_file():
             return []
         try:
-            with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            with read_connection(self.path, remote=self.remote) as db:
                 if kinds is None:
                     rows = db.execute("SELECT id,envelope FROM events ORDER BY received_seq").fetchall()
                     return [(eid, json.loads(data)) for eid, data in rows]

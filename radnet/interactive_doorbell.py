@@ -110,7 +110,7 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT):
                     screen = "registry"
                     send_text(conn, registry_body(db_path, width), width)
                 elif len(choice) == 1 and choice in "2456":
-                    send_text(conn, page(choice, db_path), width)
+                    send_text(conn, page(choice, db_path, remote_read=True), width)
                 else:
                     send_text(conn, "Unknown selection.\nNo commands executed.", width)
             elif screen == "boards":

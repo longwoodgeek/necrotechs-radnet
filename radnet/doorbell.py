@@ -50,7 +50,7 @@ def handle_client(conn, db_path, *, idle_timeout=TIMEOUT, lifetime=SESSION_TIMEO
             if choice == "0":
                 reply = "Disconnected."
             elif choice in "1234567" and len(choice) == 1:
-                reply = page(choice, db_path)
+                reply = page(choice, db_path, remote_read=True)
             else:
                 reply = "Unknown selection. No commands executed."
         # Preserve intentional line boundaries while sanitizing each line.

@@ -5,12 +5,12 @@ menus over TCP with a SessionPolicy that limits what a remote session may do."""
 from dataclasses import dataclass
 from pathlib import Path
 import sqlite3
-from contextlib import closing
 import sys
 import unicodedata
 from .colors import colorize_status
 from .version import VERSION
 from .text_policy import display_text, RAW_FIELD_LIMIT, UNSAFE_CATEGORIES
+from .sqlite_read import read_connection
 
 BANNER = """+----------------------------------------------+
 |          N E C R O T E C H S                 |
@@ -69,13 +69,13 @@ def safe_text(value, limit=180):
 
 
 
-def read_events(db_path, limit=20):
+def read_events(db_path, limit=20, *, remote=False):
     """Read a pre-existing journal without creating or modifying it."""
     path = Path(db_path)
     if not path.is_file():
         return [], "No local journal found. Nothing has been created."
     try:
-        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        with read_connection(path, remote=remote) as db:
             rows = db.execute(
                 "SELECT id, envelope FROM events ORDER BY received_seq DESC LIMIT ?",
                 (limit,),
@@ -89,7 +89,7 @@ def read_events(db_path, limit=20):
         return [], f"Journal unavailable ({type(exc).__name__})."
 
 
-def station_status(db_path, policy=None):
+def station_status(db_path, policy=None, *, remote_read=False):
     from .station import load, StationError
     policy = policy or LOCAL
     from .core import damaged_events, DEGRADED_NOTICE, JournalError
@@ -97,7 +97,7 @@ def station_status(db_path, policy=None):
     journal_status = ""
     if Path(db_path).is_file():
         try:
-            with closing(sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            with read_connection(db_path, remote=policy.remote or remote_read) as db:
                 if damaged_events(db):
                     error = DEGRADED_NOTICE
                 else:
@@ -148,8 +148,8 @@ def station_status(db_path, policy=None):
     ])
 
 
-def message_boards(db_path):
-    events, error = read_events(db_path)
+def message_boards(db_path, policy=None, *, remote_read=False):
+    events, error = read_events(db_path, remote=remote_read or bool(policy and policy.remote))
     if error:
         return "MESSAGE BOARDS\n" + error
     messages = [(eid, item) for eid, item in events if item.get("kind") == "message.create"]
@@ -164,11 +164,11 @@ def message_boards(db_path):
     return "\n".join(lines)
 
 
-def page(choice, db_path, policy=None):
+def page(choice, db_path, policy=None, *, remote_read=False):
     if choice == "1":
-        return message_boards(db_path)
+        return message_boards(db_path, policy, remote_read=remote_read)
     if choice == "2":
-        return station_status(db_path, policy)
+        return station_status(db_path, policy, remote_read=remote_read)
     if choice == "3":
         return "CAPTAIN'S LOG\nLocal append-only archive; select 3 in the interactive terminal."
     if choice == "4":
@@ -194,7 +194,7 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
     """Local development board browser and posting console."""
     from .boards import Boards, BoardError
     policy = policy or LOCAL
-    service = Boards(db_path)
+    service = Boards(db_path, remote=policy.remote)
 
     def saved_page(board_id, eid, current_page):
         try:
@@ -275,6 +275,8 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
             return
         except BoardError as exc:
             output_fn(f"Board operation rejected: {exc}")
+            if policy.remote:
+                return  # Avoid an automatic query/rejection loop without caller input.
 
 def display_log(record, output_fn):
     """Sanitize all archive text at the display boundary, including metadata."""
@@ -298,7 +300,7 @@ def display_log(record, output_fn):
 def interactive_log(db_path, input_fn, output_fn, policy=None):
     from .captains_log import CaptainsLog, LogError
     policy = policy or LOCAL
-    service = CaptainsLog(db_path)
+    service = CaptainsLog(db_path, remote=policy.remote)
 
     def ask(prompt, limit, *, normalize=False):
         value = input_fn(prompt)

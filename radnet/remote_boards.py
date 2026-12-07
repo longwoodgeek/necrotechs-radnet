@@ -5,7 +5,7 @@ from .terminal import origin_label, safe_text
 
 def board_list(db_path):
     try:
-        boards = Boards(db_path).boards()
+        boards = Boards(db_path, remote=True).boards()
     except BoardError:
         return "MESSAGE BOARDS\nJournal unavailable.", []
     lines = ["MESSAGE BOARDS // LOCAL", "AUTHORS UNVERIFIED", "READ ONLY", ""]
@@ -18,7 +18,7 @@ def board_list(db_path):
 
 def post_list(db_path, board, number=1):
     try:
-        posts = Boards(db_path).messages(board["id"], number)
+        posts = Boards(db_path, remote=True).messages(board["id"], number)
     except BoardError:
         return "POSTS\nJournal unavailable.", []
     lines = [f"BOARD: {safe_text(board['title'], 100)}{origin_label(board.get('origin'))}", f"POSTS // PAGE {number}", "AUTHORS UNVERIFIED", ""]

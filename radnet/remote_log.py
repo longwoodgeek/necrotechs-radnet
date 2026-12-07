@@ -5,7 +5,7 @@ from .terminal import safe_text
 
 def entries(db_path, number=1):
     try:
-        records = CaptainsLog(db_path).browse(number)
+        records = CaptainsLog(db_path, remote=True).browse(number)
     except LogError:
         return "CAPTAIN'S LOG\nJournal unavailable or invalid.", []
     lines = ["CAPTAIN'S LOG // LOCAL ARCHIVE",
@@ -48,7 +48,7 @@ def detail(record):
 
 def revisions(db_path, entry_id, number=1):
     try:
-        records = CaptainsLog(db_path).history(entry_id, number)
+        records = CaptainsLog(db_path, remote=True).history(entry_id, number)
     except LogError:
         return "REVISION HISTORY\nJournal unavailable or invalid.", []
     lines = ["CAPTAIN'S LOG // REVISION HISTORY", "ORIGINALS RETAINED", f"PAGE {number}", ""]

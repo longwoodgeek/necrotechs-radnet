@@ -4,7 +4,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
-from radnet.doorbell import HOST, serve
+from radnet.doorbell import HOST, MAX_LINE, serve
 
 
 class DoorbellTests(unittest.TestCase):
@@ -52,9 +52,14 @@ class DoorbellTests(unittest.TestCase):
         self.assertIn("Transport: NOT CONNECTED\n", response)
 
     def test_command_string_not_interpreted(self):
-        marker = Path(self.tmp.name) / "should-not-exist"
-        self.assertIn("No commands executed", self.request(("$(touch " + str(marker) + ")\n").encode()))
-        self.assertFalse(marker.exists())
+        # Keep this command within the protocol limit even on macOS, where
+        # the default temporary directory has a long absolute path.
+        with tempfile.TemporaryDirectory(dir='.') as td:
+            marker = Path(Path(td).name) / "should-not-exist"
+            payload = ("$(touch " + str(marker) + ")\n").encode()
+            self.assertLessEqual(len(payload) - 1, MAX_LINE)
+            self.assertIn("No commands executed", self.request(payload))
+            self.assertFalse(marker.exists())
 
     def test_oversized_input_rejected(self):
         self.assertIn("Input too long", self.request(b"A" * 100 + b"\n"))

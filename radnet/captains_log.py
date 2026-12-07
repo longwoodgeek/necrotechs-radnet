@@ -1,6 +1,5 @@
 """Local append-only log projections. Hashes detect changes, not authenticity."""
 import json
-from contextlib import closing
 import re
 import sqlite3
 from .text_policy import bounded_text
@@ -8,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import os
 from .core import EventStore, event_id, JournalError, JournalDegraded
+from .sqlite_read import read_connection
 
 
 class LogError(ValueError):
@@ -80,8 +80,9 @@ def validate_log_event(eid, envelope, seq, chains):
 
 
 class CaptainsLog:
-    def __init__(self, path):
+    def __init__(self, path, *, remote=False):
         self.path = Path(path)
+        self.remote = remote
 
     def _snapshot(self, db=None):
         """One ordered SQLite snapshot, validated before projection or export."""
@@ -89,7 +90,7 @@ class CaptainsLog:
             if not self.path.exists():
                 return []
             try:
-                with closing(sqlite3.connect(self.path.resolve().as_uri() + '?mode=ro', uri=True)) as reader:
+                with read_connection(self.path, remote=self.remote) as reader:
                     return self._snapshot(reader)
             except (sqlite3.Error, OSError) as exc:
                 raise LogError('Journal unavailable') from exc
