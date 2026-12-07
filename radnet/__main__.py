@@ -3,10 +3,12 @@ import json
 import sqlite3
 from .boot import render_boot
 from .core import EventStore
+from .version import VERSION
 
 
 def main():
     p = argparse.ArgumentParser(description="RadNet experimental local event journal")
+    p.add_argument("--version", action="version", version=f"RadNet {VERSION}")
     p.add_argument("--db", default="radnet-dev.sqlite3", help="local SQLite database")
     sub = p.add_subparsers(dest="command", required=True)
     add = sub.add_parser("post", help="append a local message")

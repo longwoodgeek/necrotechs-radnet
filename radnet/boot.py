@@ -2,6 +2,7 @@
 from pathlib import Path
 import sqlite3
 from contextlib import closing
+from .version import VERSION
 
 BANNER = """=========================================
        N E C R O T E C H S
@@ -28,7 +29,7 @@ def render_boot(db_path: str) -> str:
         journal = "[ -- ] No local journal yet (created on first post)"
     return "\n".join([
         BANNER,
-        "RADNET SYSTEM INITIALIZATION",
+        f"RADNET SYSTEM INITIALIZATION v{VERSION}",
         "[ OK ] Python runtime",
         journal,
         "[ -- ] Cryptographic identity not implemented",

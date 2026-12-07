@@ -38,7 +38,8 @@ class TerminalTests(unittest.TestCase):
             choices = iter(["2", "0"])
             run(db, input_fn=lambda prompt: next(choices), output_fn=output.append)
             text = "\n".join(output)
-            self.assertIn("v0.5-dev", text)
+            from radnet.version import VERSION
+            self.assertIn(f"v{VERSION}", text)
             self.assertIn("LOCAL POSTING ENABLED", text)
             self.assertIn("AUTHORS UNVERIFIED", text)
             self.assertIn("Identity: LOCAL / UNVERIFIED", text)

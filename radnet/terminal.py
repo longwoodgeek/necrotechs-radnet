@@ -9,6 +9,7 @@ from contextlib import closing
 import sys
 import unicodedata
 from .colors import colorize_status
+from .version import VERSION
 from .text_policy import display_text, RAW_FIELD_LIMIT, UNSAFE_CATEGORIES
 
 BANNER = """+----------------------------------------------+
@@ -121,7 +122,7 @@ def station_status(db_path, policy=None):
         transport = ["Transport: NOT CONNECTED"]
         mode = "Mode: LOCAL DEVELOPMENT / LOCAL POSTING ENABLED"
     return "\n".join([
-        "NECROTECHS RADNET // STATION STATUS v0.5",
+        f"NECROTECHS RADNET // STATION STATUS v{VERSION}",
         *station_lines,
         "IDENTIFICATION: " + identification,
         "DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)",
@@ -377,10 +378,10 @@ def run(db_path, *, ansi=False, input_fn=input, output_fn=print, policy=None):
     policy = policy or LOCAL
     output_fn(paint(BANNER, ansi))
     if policy.remote:
-        output_fn("RADNET BBS v0.5-dev // REMOTE SESSION // "
+        output_fn(f"RADNET BBS v{VERSION} // REMOTE SESSION // "
                   + ("POSTING ENABLED" if policy.allow_posting else "READ-ONLY"))
     else:
-        output_fn("RADNET BBS v0.5-dev // LOCAL DEVELOPMENT // LOCAL POSTING ENABLED")
+        output_fn(f"RADNET BBS v{VERSION} // LOCAL DEVELOPMENT // LOCAL POSTING ENABLED")
     output_fn("AUTHORS UNVERIFIED // No authentication or authorization.")
     if policy.remote:
         output_fn("This system is experimental. No federation or emergency dispatch.")
