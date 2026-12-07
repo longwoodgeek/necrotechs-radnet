@@ -4,11 +4,14 @@ No shell, posting, credentials, or public interface. Not a remote BBS release.
 """
 import socket
 from .terminal import page, safe_text
+from .session_guard import SessionGuard
 
 HOST = "127.0.0.1"
 MAX_LINE = 64
 MAX_DRAIN = 4096
 TIMEOUT = 15.0
+SESSION_TIMEOUT = 30.0
+MAX_RESPONSE = 8192
 MENU = ("RADNET:// PRIVATE PREVIEW // READ ONLY\n"
         "LOCAL LOOPBACK ONLY / NO AUTHENTICATION\n"
         "[1] BOARDS [2] STATUS [3] LOG INFO [4] RESOURCES\n"
@@ -16,15 +19,17 @@ MENU = ("RADNET:// PRIVATE PREVIEW // READ ONLY\n"
         "[0] DISCONNECT\n> ")
 
 
-def handle_client(conn, db_path):
+def handle_client(conn, db_path, *, idle_timeout=TIMEOUT, lifetime=SESSION_TIMEOUT):
     """One bounded request per connection. Never dispatch to shell or writers."""
-    conn.settimeout(TIMEOUT)
-    conn.sendall(MENU.encode("utf-8"))
+    guard = SessionGuard(idle_timeout, lifetime)
     try:
+        guard.sendall(conn, MENU.encode("utf-8"))
         data = bytearray()
         while len(data) <= MAX_LINE:
-            chunk = conn.recv(1)
-            if not chunk or chunk in (b"\n", b"\r"):
+            chunk = guard.recv(conn, 1)
+            if not chunk:
+                return  # EOF without a terminator is not a command
+            if chunk in (b"\n", b"\r"):
                 break
             data.extend(chunk)
         if len(data) > MAX_LINE:
@@ -32,7 +37,7 @@ def handle_client(conn, db_path):
             # swallowing the rejection on Linux.
             drained = 0
             while drained < MAX_DRAIN:
-                chunk = conn.recv(min(256, MAX_DRAIN - drained))
+                chunk = guard.recv(conn, min(256, MAX_DRAIN - drained))
                 if not chunk or b"\n" in chunk or b"\r" in chunk:
                     break
                 drained += len(chunk)
@@ -51,8 +56,11 @@ def handle_client(conn, db_path):
         # Preserve intentional line boundaries while sanitizing each line.
         # safe_text() strips control characters, including newline itself.
         clean = "\n".join(safe_text(line, 8192) for line in reply.splitlines())
-        conn.sendall((clean[:8192] + "\n").encode("utf-8"))
-    except (socket.timeout, BrokenPipeError, ConnectionResetError):
+        payload = clean.encode("utf-8")[:MAX_RESPONSE - 1]
+        # Trim any incomplete UTF-8 character at the byte boundary.
+        payload = payload.decode("utf-8", errors="ignore").encode("utf-8")
+        guard.sendall(conn, payload + b"\n")
+    except OSError:
         return
 
 
