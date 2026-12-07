@@ -26,6 +26,7 @@ def main():
     serve.add_argument("--allow-posting", action="store_true", help="reserved; unavailable until authenticated remote posting is implemented")
     serve.add_argument("--encoding", choices=("utf-8", "cp437", "ascii"), default="utf-8")
     serve.add_argument("--idle-timeout", type=float, default=300.0, help="seconds before an idle session is closed")
+    serve.add_argument("--session-timeout", type=float, default=3600.0, help="absolute session lifetime in seconds (5..86400)")
     serve.add_argument("--max-sessions", type=int, default=4, help="concurrent sessions (1..32)")
     serve.add_argument("--plain", action="store_true", help="disable ANSI colors for every session")
     serve.add_argument("--no-modem-link", action="store_true", help="refuse the LFD3K-LINK report (telnet option 90)")
@@ -49,10 +50,10 @@ def main():
         if args.allow_posting:
             p.error("Remote posting requires authentication; --allow-posting is unavailable")
         from .telnet import serve as run_server
-        if not 1 <= args.port <= 65535 or not 1 <= args.max_sessions <= 32 or not 5 <= args.idle_timeout <= 86400:
-            p.error("port 1..65535, max-sessions 1..32, idle-timeout 5..86400")
+        if not 1 <= args.port <= 65535 or not 1 <= args.max_sessions <= 32 or not 5 <= args.idle_timeout <= 86400 or not 5 <= args.session_timeout <= 86400:
+            p.error("port 1..65535, max-sessions 1..32, idle-timeout and session-timeout 5..86400")
         run_server(args.db, args.bind, args.port, allow_posting=args.allow_posting,
-                   encoding=args.encoding, idle_timeout=args.idle_timeout,
+                   encoding=args.encoding, idle_timeout=args.idle_timeout, lifetime=args.session_timeout,
                    max_sessions=args.max_sessions, ansi=not args.plain,
                    modem_link=not args.no_modem_link)
         return
