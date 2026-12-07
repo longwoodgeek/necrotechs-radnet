@@ -23,7 +23,7 @@ def main():
     serve = sub.add_parser("serve", help="opt-in TCP/telnet listener for the terminal (LFD3K-SM modem callers)")
     serve.add_argument("--bind", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
     serve.add_argument("--port", type=int, default=2323, help="TCP port (default 2323)")
-    serve.add_argument("--allow-posting", action="store_true", help="let remote sessions post (default read-only)")
+    serve.add_argument("--allow-posting", action="store_true", help="reserved; unavailable until authenticated remote posting is implemented")
     serve.add_argument("--encoding", choices=("utf-8", "cp437", "ascii"), default="utf-8")
     serve.add_argument("--idle-timeout", type=float, default=300.0, help="seconds before an idle session is closed")
     serve.add_argument("--max-sessions", type=int, default=4, help="concurrent sessions (1..32)")
@@ -46,6 +46,8 @@ def main():
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return
     if args.command == "serve":
+        if args.allow_posting:
+            p.error("Remote posting requires authentication; --allow-posting is unavailable")
         from .telnet import serve as run_server
         if not 1 <= args.port <= 65535 or not 1 <= args.max_sessions <= 32 or not 5 <= args.idle_timeout <= 86400:
             p.error("port 1..65535, max-sessions 1..32, idle-timeout 5..86400")

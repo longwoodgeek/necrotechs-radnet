@@ -1,5 +1,7 @@
 # Terminal listener and LFD3K-SM modem callers
 
+> **REC-019 update (S006, implementation candidate):** All unauthenticated remote sessions are read-only. The historical `--allow-posting` option now fails explicitly before binding, including loopback; local posting remains available. Earlier contributor test records are unchanged. Read access remains experimental pending REC-039. Do not expose private journals or assume authentication. The following historical documentation is retained for context; any older posting-enable instructions are superseded.
+
 Status: **experimental, opt-in.** Proposed in issue #7. Validation status is at the end of this page.
 
 `python -m radnet serve` puts the existing RadNet terminal on a TCP port, so a telnet client or an [LFD3K-SM](https://github.com/revjmoney/lfd3k-sm) LoRa modem can reach it. Nothing starts unless an operator runs the command.

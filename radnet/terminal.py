@@ -36,6 +36,15 @@ class SessionPolicy:
     allow_export: bool = True
     link: object = None   # callable returning the modem link report dict, or None
 
+    @property
+    def can_post(self):
+        # REC-019: no authenticated remote session exists yet.
+        return not self.remote and self.allow_posting
+
+    @property
+    def can_export(self):
+        return not self.remote and self.allow_export
+
 
 LOCAL = SessionPolicy()
 POSTING_DISABLED = "Posting is disabled on this connection (read-only listener)."
@@ -119,7 +128,7 @@ def station_status(db_path, policy=None):
                      "Caller: " + describe_caller(link),
                      describe_link(link)]
         mode = ("Mode: LOCAL DEVELOPMENT / REMOTE SESSION / "
-                + ("POSTING ENABLED" if policy.allow_posting else "READ-ONLY"))
+                + ("POSTING ENABLED" if policy.can_post else "READ-ONLY"))
     else:
         transport = ["Transport: NOT CONNECTED"]
         mode = "Mode: LOCAL DEVELOPMENT / LOCAL POSTING ENABLED"
@@ -197,7 +206,7 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
 
     if policy.remote:
         output_fn("BOARD CONSOLE // AUTHORS UNVERIFIED // NO FEDERATION"
-                  + ("" if policy.allow_posting else " // READ-ONLY"))
+                  + ("" if policy.can_post else " // READ-ONLY"))
     else:
         output_fn("LOCAL BOARD CONSOLE // AUTHORS UNVERIFIED // NO NETWORK")
     while True:
@@ -211,7 +220,7 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
             if choice == "0":
                 return
             if choice == "n":
-                if not policy.allow_posting:
+                if not policy.can_post:
                     output_fn(POSTING_DISABLED)
                     continue
                 author = input_fn("Author (unverified): ")
@@ -237,7 +246,7 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
                     page_num += 1
                 elif command == "<" and page_num > 1:
                     page_num -= 1
-                elif command == "n" and not policy.allow_posting:
+                elif command == "n" and not policy.can_post:
                     output_fn(POSTING_DISABLED)
                 elif command == "n":
                     author = input_fn("Author (unverified): ")
@@ -253,7 +262,7 @@ def interactive_boards(db_path, input_fn, output_fn, ansi=False, policy=None):
                     if item.get("parent_missing"):
                         output_fn("(A reply to a message this station has not received.)")
                     output_fn(safe_text(item["body"], 4000))
-                    if policy.allow_posting and input_fn("Reply? [y/N] ").strip().lower() == "y":
+                    if policy.can_post and input_fn("Reply? [y/N] ").strip().lower() == "y":
                         author = input_fn("Author (unverified): ")
                         body = input_fn("Reply (one line): ")
                         eid = service.post(selected["id"], author, "Re: " + safe_text(item["title"], 95), body, parent=item["id"])
@@ -339,9 +348,9 @@ def interactive_log(db_path, input_fn, output_fn, policy=None):
                 return
             if choice == '1':
                 pages(service.browse)
-            elif choice in ('2', '6') and not policy.allow_posting:
+            elif choice in ('2', '6') and not policy.can_post:
                 output_fn(POSTING_DISABLED)
-            elif choice == '5' and not policy.allow_export:
+            elif choice == '5' and not policy.can_export:
                 output_fn('Export is disabled on remote connections.')
             elif choice == '2':
                 author, title, body, metadata = fields()
@@ -381,7 +390,7 @@ def run(db_path, *, ansi=False, input_fn=input, output_fn=print, policy=None):
     output_fn(paint(BANNER, ansi))
     if policy.remote:
         output_fn(f"RADNET BBS v{VERSION} // REMOTE SESSION // "
-                  + ("POSTING ENABLED" if policy.allow_posting else "READ-ONLY"))
+                  + ("POSTING ENABLED" if policy.can_post else "READ-ONLY"))
     else:
         output_fn(f"RADNET BBS v{VERSION} // LOCAL DEVELOPMENT // LOCAL POSTING ENABLED")
     output_fn("AUTHORS UNVERIFIED // No authentication or authorization.")

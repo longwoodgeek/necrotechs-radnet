@@ -188,8 +188,19 @@ class PolicyTests(unittest.TestCase):
         text = self.drive(["2", "0"], policy)
         self.assertIn("Transport: TCP/TELNET SESSION", text)
         self.assertIn("Caller link (modem-reported, unverified): kind=radio", text)
-        self.assertIn("POSTING ENABLED", text)
+        self.assertIn("READ-ONLY", text)
+        self.assertNotIn("POSTING ENABLED", text)
         self.assertNotIn("Transport: NOT CONNECTED", text)
+
+    def test_remote_policy_cannot_grant_writes_or_export(self):
+        before = Boards(self.db).events()
+        policy = SessionPolicy(remote=True, allow_posting=True, allow_export=True)
+        text = self.drive(["1", "n", "1", "n", "1", "0", "0",
+                           "3", "5", "2", "6", "0", "0"], policy)
+        self.assertEqual(text.count("Posting is disabled"), 4)
+        self.assertNotIn("Reply?", text)
+        self.assertIn("Export is disabled", text)
+        self.assertEqual(Boards(self.db).events(), before)
 
     def test_local_console_unchanged(self):
         text = self.drive(["2", "0"], SessionPolicy())
@@ -299,26 +310,36 @@ class LoopbackTests(unittest.TestCase):
             self.assertIn(b"REMEMBERS.", self.read_until(sock, b"REMEMBERS."))
         self.assertEqual(len(Boards(self.db).events()), before)
 
-    def test_concurrent_posting_sessions(self):
+    def test_concurrent_local_posting_sessions(self):
         Boards(self.db).create_board("General", "op")
-        address = self.start(allow_posting=True)
         done = []
+        errors = []
 
         def poster(name):
-            with socket.create_connection(address, timeout=10) as sock:
-                self.read_until(sock, b"SELECT > ")
+            try:
                 posts = [line for i in range(5) for line in ("n", name, f"t{i}", "body")]
-                sock.sendall(self.keys("1", "1", *posts, "0", "0", "0"))
-                done.append(b"REMEMBERS." in self.read_until(sock, b"REMEMBERS.", timeout=10))
+                answers = iter(["1", "1", *posts, "0", "0", "0"])
+                out = []
+                run(self.db, input_fn=lambda prompt="": next(answers),
+                    output_fn=out.append, policy=SessionPolicy())
+                done.append(any("REMEMBERS." in line for line in out))
+            except Exception as exc:
+                errors.append(exc)
 
         threads = [threading.Thread(target=poster, args=(n,)) for n in ("a", "b", "c")]
         for t in threads:
             t.start()
         for t in threads:
             t.join()
+        self.assertEqual(errors, [])
         self.assertEqual(done, [True, True, True])
         kinds = [event["kind"] for _, event in Boards(self.db).events()]
         self.assertEqual(kinds.count("board.message"), 15)
+
+    def test_server_rejects_legacy_posting_flag(self):
+        with self.assertRaisesRegex(ValueError, "requires authentication"):
+            RadnetServer(("127.0.0.1", 0), self.db, allow_posting=True)
+        self.assertFalse(Path(self.db).exists())
 
 
 if __name__ == "__main__":

@@ -298,7 +298,9 @@ class RadnetServer(socketserver.ThreadingTCPServer):
                  idle_timeout=300.0, max_sessions=4, max_line=4096, ansi=True,
                  modem_link=True, log=None, settle=0.6):
         self.db_path = db_path
-        self.allow_posting = allow_posting
+        if allow_posting:
+            raise ValueError('Remote posting requires authentication; --allow-posting is unavailable')
+        self.allow_posting = False
         self.encoding = encoding
         self.idle_timeout = idle_timeout
         self.max_line = max_line
@@ -330,7 +332,7 @@ class SessionHandler(socketserver.BaseRequestHandler):
         server.log(f"radnet serve: session opened from {peer}")
         try:
             session.open(settle=server.settle)
-            policy = SessionPolicy(remote=True, allow_posting=server.allow_posting,
+            policy = SessionPolicy(remote=True, allow_posting=False,
                                    allow_export=False, link=lambda: session.link)
             run(server.db_path,
                 ansi=lambda: server.ansi and not link_is_slow(session.link),
@@ -349,10 +351,10 @@ def serve(db_path, host="127.0.0.1", port=2323, **options):
     with RadnetServer((host, port), db_path, **options) as server:
         bound = server.server_address
         log(f"radnet serve: listening on {bound[0]}:{bound[1]} "
-            f"({'posting allowed' if server.allow_posting else 'read-only'}, no authentication)")
+            "(read-only, no authentication)")
         if not is_loopback(host):
             log("radnet serve: WARNING: not bound to loopback. Anyone who can reach this address "
-                "can read this journal" + (" and post to it" if server.allow_posting else "") + ".")
+                "can read exposed journal information.")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
