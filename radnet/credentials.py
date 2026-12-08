@@ -23,6 +23,16 @@ def derive(password, salt):
     finally:
         _SLOT.release()
 
+def valid_verification_record(row):
+    """Shared credential record validation; no authority grant."""
+    if row is None:
+        return False
+    algorithm, salt, digest, created_at = tuple(row)
+    return (algorithm == 'scrypt-v1' and type(salt) is bytes
+            and len(salt) == 32 and type(digest) is bytes
+            and len(digest) == 32 and isinstance(created_at, str)
+            and bool(created_at))
+
 class Credentials:
     def __init__(self, members):
         self.members = members
@@ -79,14 +89,9 @@ class Credentials:
         """Trusted local verification only; no session or authorization grant."""
         try:
             row = self._verification_record(member)
-            if row is None:
+            if not valid_verification_record(row):
                 return False
             algorithm, salt, digest, created_at = tuple(row)
-            if (algorithm != 'scrypt-v1' or type(salt) is not bytes
-                    or len(salt) != 32 or type(digest) is not bytes
-                    or len(digest) != 32 or not isinstance(created_at, str)
-                    or not created_at):
-                return False
             candidate = derive(password, salt)
             if not secrets.compare_digest(candidate, digest):
                 return False
@@ -100,14 +105,9 @@ class Credentials:
         """Atomic local password change; no recovery or lock clearing."""
         try:
             row = self._verification_record(member)
-            if row is None:
+            if not valid_verification_record(row):
                 return False
             algorithm, salt, digest, created_at = tuple(row)
-            if (algorithm != 'scrypt-v1' or type(salt) is not bytes
-                    or len(salt) != 32 or type(digest) is not bytes
-                    or len(digest) != 32 or not isinstance(created_at, str)
-                    or not created_at):
-                return False
             if not secrets.compare_digest(derive(current_password, salt), digest):
                 return False
             new_salt = secrets.token_bytes(32)
