@@ -1,6 +1,6 @@
 # ARC 0007 — Authenticated session architecture
 
-2026-12-08 | PROPOSED / design gate | TT-0 Uncertified
+2026-12-08 | DECIDED: A1 architecture, provisional timeouts and bounded concurrent sessions / PROPOSED: implementation details | TT-0 Uncertified
 
 ## Mission and current boundary
 Build trusted-local human authentication sessions before any terminal integration. Current Credentials.verify is a local Boolean proof, not a session grant. Members uses station-scoped SQLite registry, BEGIN IMMEDIATE writes, active/suspended/revoked status and security lock. Recovery replaces credentials atomically and deletes the entire recovery batch. Existing transport SessionGuard handles monotonic socket deadlines; terminal SessionPolicy deliberately denies remote posting/export. Preserve all these boundaries. No plaintext Telnet password or recovery input, remote credential endpoint, production deployment or new authority.
@@ -8,8 +8,8 @@ Build trusted-local human authentication sessions before any terminal integratio
 ## Proposed A1 local session model
 - Server-owned opaque handle, random 256-bit identifier held in process memory, no serialized bearer credential, no client-selected principal or role. Bind to station UUID, member UUID and owning connection/context; never transfer across connection, process or restart. Session state is not a permanent identity.
 - States: anonymous -> authenticated -> terminated. Logout, expiry, invalidation or disconnect terminate; reauthentication creates a fresh handle, never resurrects an old handle. Failed proof leaves anonymous state. System identities cannot log in.
-- Proposed starting limits for qualification: 15 minutes idle, 60 minutes absolute authentication lifetime, monotonic clock; exact boundary rejects. Only accepted meaningful caller activity may renew idle deadline, never beyond absolute lifetime. Transport deadlines remain independent and may terminate earlier. Configurable bounds and global/session-per-member capacity subject to ratification; no implicit eviction or unbounded accumulation.
-- Multiple legitimate connections per member are a policy question; proposed default one active authenticated session per member per process in A1, fail closed if already active, not a claim of cross-process exclusivity. Recovery-key exclusivity is a different requirement. Do not implement policy until ratified.
+- Ratified provisional starting limits for qualification: 15 minutes idle, 60 minutes absolute authentication lifetime, monotonic clock; exact boundary rejects. Only accepted meaningful caller activity may renew idle deadline, never beyond absolute lifetime. Transport deadlines remain independent and may terminate earlier. Configurable bounds and global/session-per-member capacity subject to ratification; no implicit eviction or unbounded accumulation.
+- DECIDED: multiple bounded authenticated sessions per member are permitted, supporting legitimate simultaneous Cyberdeck, FECC and other terminal use. Each session has independent connection binding, identifier, idle deadline and absolute lifetime. Logout/disconnect terminates only the affected session; account security generation changes invalidate all sessions on next authoritative validation. Reject new sessions at capacity without evicting existing sessions. Exact per-member and global ceilings, and cross-process enforcement strategy, remain OPEN; process-local limits alone must not be represented as station-wide limits. Recovery-key exclusivity is a separate requirement.
 - Authentication and authorization separate. A1 grants only an identity context, no role, posting, export, moderation or SysOp powers; even member #0 does not bypass authentication. Existing trusted local development console remains explicitly unauthenticated/unverified until later integration.
 
 ## Atomic proof and invalidation
@@ -30,8 +30,8 @@ Build trusted-local human authentication sessions before any terminal integratio
 4. Concurrent issuance, capacity, cleanup and fail-closed DB errors; adversarial interleaving, selected mutants, full regression/resource audit. Test count not assumed.
 5. Later authorized operations checked atomically, secure transport and hardware qualification before any remote credential exposure.
 
-## Decisions requested
-Ratify A1 local-only architecture, provisional idle/absolute limits, and whether one or several concurrent sessions per member are desired. Founder lock recovery remains separate. Do not implement or activate network authentication at this gate.
+## Ratification and remaining decisions
+Founding SysOp #0 explicitly ratified A1 local-only architecture, provisional 15-minute idle and 60-minute absolute authentication limits, and multiple bounded sessions per member on 2026-12-08 (R&I). The numerical capacity ceilings and enforcement scope, security generation representation, audit design and founder lock recovery remain OPEN. No network authentication activation authorized. Companion proposed maxim is not ratified by this decision.
 
 ## Companion maxims
 Ratified: Recover the credential, not the authority. Identity travels. Authority stays local. Never sacrifice the integrity of the test for the comfort of its result.
