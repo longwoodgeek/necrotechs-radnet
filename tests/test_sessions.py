@@ -1,5 +1,6 @@
 """A1.3 local registry qualification; disposable databases and real scrypt."""
 import tempfile
+import sqlite3
 import unittest
 import uuid
 from pathlib import Path
@@ -9,6 +10,7 @@ from radnet.credentials import Credentials
 from radnet.security_generation import SecurityGenerations
 from radnet.authentication import Authentication
 from radnet.sessions import Sessions
+from radnet.recovery import Recovery
 
 class SessionsTests(unittest.TestCase):
     def setUp(self):
@@ -177,3 +179,86 @@ class SessionsTests(unittest.TestCase):
         for values in ({"per_member":0},{"capacity":33},{"per_member":5,"capacity":4},{"idle":0},{"lifetime":3601}):
             with self.assertRaises(ValueError):
                 Sessions(self.path,self.station,**values)
+
+    def test_recovery_invalidates_all_sessions(self):
+        entries = [self.login() for _ in range(4)]
+        recovery = Recovery(self.m)
+        recovery.initialize()
+        codes = recovery.issue(self.member,self.password)
+        self.assertIsNotNone(codes)
+        self.assertTrue(recovery.recover(self.member,codes[0],"replacement passphrase"))
+        for entry in entries:
+            self.assertIsNone(self.s.validate(*entry))
+        self.assertIsNone(self.s.login(self.s.connection(),self.member,self.password))
+        context = self.s.connection()
+        handle = self.s.login(context,self.member,"replacement passphrase")
+        self.assertIsNotNone(handle)
+        self.assertEqual(self.s.validate(context,handle),self.member)
+
+    def test_suspension_reinstatement_invalidates_sessions(self):
+        entries = [self.login() for _ in range(2)]
+        self.m.suspend(self.member)
+        self.assertIsNone(self.s.validate(*entries[0]))
+        self.m.suspend(self.member,False)
+        self.assertIsNone(self.s.validate(*entries[1]))
+        self.login()
+
+    def test_revocation_invalidates_and_prevents_login(self):
+        entry = self.login()
+        self.m.revoke(self.member)
+        self.assertIsNone(self.s.validate(*entry))
+        self.assertIsNone(self.s.login(self.s.connection(),self.member,self.password))
+
+    def test_expired_sessions_release_capacity(self):
+        entries = [self.login() for _ in range(4)]
+        self.now += 900
+        self.login()
+        for entry in entries:
+            self.assertIsNone(self.s.validate(*entry))
+
+    def test_reauthentication_never_accepts_old_handle(self):
+        context,old = self.login()
+        self.assertTrue(self.s.logout(context,old))
+        new = self.s.login(context,self.member,self.password)
+        self.assertIsNotNone(new)
+        self.assertNotEqual(new,old)
+        self.assertIsNone(self.s.validate(context,old))
+        self.assertEqual(self.s.validate(context,new),self.member)
+
+    def test_database_failure_during_admission_releases_slot(self):
+        entries = [self.login() for _ in range(3)]
+        context = self.s.connection()
+        with patch("radnet.sessions.Members",side_effect=sqlite3.OperationalError("synthetic")):
+            self.assertIsNone(self.s.login(context,self.member,self.password))
+        handle = self.s.login(context,self.member,self.password)
+        self.assertIsNotNone(handle)
+        for entry in entries:
+            self.assertEqual(self.s.validate(*entry),self.member)
+
+    def test_handle_collision_preserves_existing_session(self):
+        context,handle = self.login()
+        other = self.s.connection()
+        with patch("radnet.sessions.secrets.token_bytes",return_value=handle):
+            self.assertIsNone(self.s.login(other,self.member,self.password))
+        self.assertEqual(self.s.validate(context,handle),self.member)
+        self.assertIsNone(self.s.validate(other,handle))
+        self.assertIsNotNone(self.s.login(other,self.member,self.password))
+
+    def test_expiration_during_validation(self):
+        context,handle = self.login()
+        self.now += 899
+        original = self.s._generation
+        def advance(member):
+            value = original(member)
+            self.now += 1
+            return value
+        with patch.object(self.s,"_generation",side_effect=advance):
+            self.assertIsNone(self.s.validate(context,handle,activity=True))
+        self.assertIsNone(self.s.validate(context,handle))
+
+    def test_other_account_session_survives_invalidation(self):
+        self.c.enroll(self.founder,self.password)
+        a,b = self.login(),self.login(self.founder)
+        self.m.lock(self.member)
+        self.assertIsNone(self.s.validate(*a))
+        self.assertEqual(self.s.validate(*b),self.founder)
