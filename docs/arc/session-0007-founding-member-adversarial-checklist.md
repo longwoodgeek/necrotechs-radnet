@@ -19,3 +19,6 @@ The SysOp asked what real users are likely to break first. Working hypothesis: n
 Record tested commit, hardware/OS/runtime, transport and terminal encoding, reproduction steps with synthetic identities, expected and actual behavior, reproducibility, redacted evidence, and impact. Distinguish TESTED / DECIDED / PROPOSED / OPEN; no personal data, credentials, recovery codes, session handles or unredacted private journal contents. Preserve original evidence; test only isolated authorized environments. Do not invite testers onto a production or public unauthenticated endpoint. Triage integrity/security defects before convenience issues; reproducible regression test before fix when practical. Preserve contributor attribution.
 
 Companion maxim: Never sacrifice the integrity of the test for the comfort of its result.
+
+## Recognition — Order of the Broken Goose
+DECIDED by Founding SysOp #0, 2026-12-08: future recognition for the first qualifying reproducible bug report from another member. Rev is excluded from this particular first-report competition because his founding-member fixes precede it; this is not an exclusion from other recognitions. Find it. Reproduce it. Document it. Help us fix it. No award issued yet; final eligibility adjudication remains with the SysOp.
