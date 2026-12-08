@@ -218,3 +218,25 @@ class SecurityGenerationTests(unittest.TestCase):
                 with self.m.transaction():
                     self.m.db.execute(sql, params)
         self.assertEqual(self.g.current(self.member), a)
+
+    def test_dependency_damage_after_initialization(self):
+        self.initialize()
+        with self.m.transaction():
+            self.m.db.execute("DROP TRIGGER credential_immutable_v1")
+        self.assertIsNone(self.g.current(self.member))
+
+    def test_disabled_foreign_keys_fail_closed(self):
+        self.initialize()
+        self.m.db.execute("PRAGMA foreign_keys=OFF")
+        self.assertIsNone(self.g.current(self.member))
+
+    def test_disabled_check_constraints_fail_closed(self):
+        self.initialize()
+        self.m.db.execute("PRAGMA ignore_check_constraints=ON")
+        self.assertIsNone(self.g.current(self.member))
+
+    def test_changed_station_metadata_fails_closed(self):
+        self.initialize()
+        with self.m.transaction():
+            self.m.db.execute("UPDATE registry_metadata SET station_uuid=?", (str(uuid.uuid4()),))
+        self.assertIsNone(self.g.current(self.member))
