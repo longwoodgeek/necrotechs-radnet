@@ -23,3 +23,17 @@ Consent, retention, withdrawal, privacy, access control, embargo/release policy,
 SentinelLink Emergency Mode remains a separately designed future capability; its priorities and existing qualification gates are unchanged. Living Archive research must not delay founding-member alpha.
 
 The Archive is Alive. The Network Remembers.
+
+## Ratified context-preservation maxim
+
+2026-12-08 — Founding SysOp #0 explicitly ratified and authorized incorporation (R&I):
+
+**Knowledge without context becomes ritual. Knowledge with context becomes understanding.**
+
+Origin: Gerry compared the risks of context-free preservation to the fictional Adeptus Mechanicus of Warhammer 40,000, whose inherited technological knowledge can outlive understanding of its purpose. Atlas proposed the maxim in response.
+
+Preservation should capture information, procedure, context, design rationale, evidence, limitations and contributor history. Git records changes; engineering diaries complement it with the circumstances and reasoning behind those changes. Future NecroTechnicians should be able to evaluate, challenge and revise inherited decisions, rather than merely repeat procedures. This principle guides Living Archive research and is a candidate for synchronization into the broader canonical Maxims catalog; that synchronization remains outstanding.
+
+No executable changes or expansion of founding-member alpha scope authorized. TT-0 Uncertified.
+
+Ceremonial acknowledgment: All hail the Omnihonk! (Humor, not an operational requirement.)
