@@ -1,6 +1,7 @@
 """A1.1 trusted-local security generation; not an authentication grant."""
 from .members import MemberError, SCHEMA, uid
 import sqlite3
+from functools import lru_cache
 
 TABLE = "security_generations_v1"
 DDL = {
@@ -54,6 +55,34 @@ def _normalized(sql):
     # Preserve string literals and case; only collapse formatting whitespace.
     return " ".join(sql.strip().rstrip(";").split())
 
+@lru_cache(maxsize=1)
+def _dependency_ddl():
+    """Generate immutable canonical definitions on a disposable connection."""
+    from .credentials import Credentials
+    from contextlib import contextmanager
+    db = sqlite3.connect(":memory:")
+    try:
+        db.executescript(SCHEMA)
+        class Registry:
+            pass
+        registry = Registry()
+        registry.db = db
+        @contextmanager
+        def transaction():
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                db.commit()
+            except BaseException:
+                db.rollback()
+                raise
+        registry.transaction = transaction
+        Credentials(registry).initialize()
+        return tuple(db.execute("SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL").fetchall())
+    finally:
+        db.close()
+
+
 class SecurityGenerations:
     def __init__(self, members):
         self.members = members
@@ -64,43 +93,18 @@ class SecurityGenerations:
             "SELECT name,sql FROM sqlite_master WHERE name GLOB 'security_generation*'")}
 
     def _validate_dependencies(self):
-        # Compare membership schema to a disposable canonical schema, not merely table names.
-        with sqlite3.connect(":memory:") as expected:
-            expected.executescript(SCHEMA)
-            rows = expected.execute("SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL").fetchall()
-        expected.close()
-        for name, sql in rows:
+        # Canonical dependency definitions are generated once per process.
+        for name, sql in _dependency_ddl():
             actual = self.db.execute("SELECT sql FROM sqlite_master WHERE name=?", (name,)).fetchone()
-            if not actual or _normalized(actual[0]) != _normalized(sql):
-                raise MemberError("Unrecognized membership schema")
-        # Credential extension must already exist, with its required constraints and triggers.
-        from .credentials import Credentials
-        # Generate the canonical extension on a disposable registry schema.
-        db = sqlite3.connect(":memory:")
-        try:
-            db.executescript(SCHEMA)
-            class Registry:
-                pass
-            registry = Registry()
-            registry.db = db
-            from contextlib import contextmanager
-            @contextmanager
-            def transaction():
-                db.execute("BEGIN IMMEDIATE")
-                try:
-                    yield
-                    db.commit()
-                except BaseException:
-                    db.rollback()
-                    raise
-            registry.transaction = transaction
-            Credentials(registry).initialize()
-            for name, sql in db.execute("SELECT name,sql FROM sqlite_master WHERE name GLOB 'credential*'"):
-                actual = self.db.execute("SELECT sql FROM sqlite_master WHERE name=?", (name,)).fetchone()
-                if not actual or _normalized(actual[0]) != _normalized(sql):
-                    raise MemberError("Unrecognized credential schema")
-        finally:
-            db.close()
+            if not actual or not actual[0] or _normalized(actual[0]) != _normalized(sql):
+                raise MemberError("Unrecognized authentication dependency schema")
+        if self.db.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
+            raise MemberError("Foreign key enforcement required")
+        if self.db.execute("PRAGMA ignore_check_constraints").fetchone()[0] != 0:
+            raise MemberError("Check constraint enforcement required")
+        row = self.db.execute("SELECT schema_version,station_uuid FROM registry_metadata WHERE singleton=1").fetchone()
+        if not row or tuple(row) != (1, self.members.station_uuid):
+            raise MemberError("Registry schema or station mismatch")
 
     def _validate(self):
         objects = self._objects()
@@ -136,6 +140,7 @@ class SecurityGenerations:
             if own:
                 self.db.execute("BEGIN")
             try:
+                self._validate_dependencies()
                 self._validate()
                 row = self.db.execute("""SELECT generation FROM security_generations_v1
                     JOIN identities USING(member_uuid) WHERE member_uuid=? AND identity_type='human'""",
