@@ -19,3 +19,6 @@ Existing/new humans, founder, system exclusion; idempotent migration and incompa
 
 ## Design limits
 SQLite triggers are defense in depth for supported local database operations, not protection against an attacker with unrestricted database/schema write access. Validate expected schema and define restore coordination before session integration. Exact implementation and migration review precede coding.
+
+## Implementation checkpoint — 2026-12-08
+IMPLEMENTED, not execution-qualified: radnet/security_generation.py (70d98099e1e81da3dd4bbf53a5b2326f2787ce3a), tests/test_security_generation.py (f1273744d14b90fad0b4613d58c5197b153dce97), 18 focused tests. Explicit initialization after Credentials.initialize; no automatic activation, no session grants. Exact schema validation is conservative and may reject semantically equivalent legacy DDL. Current marker lookup validates extension schema and coverage within a read snapshot; dependency revalidation at authentication boundary and scaling cost require review. Separate-connection test included; independent-process, mutation and full regression qualification pending. Existing main remains unchanged. Expected suite count 445, not yet measured. Prior post-merge local SHA/warning attestations remain pending.
