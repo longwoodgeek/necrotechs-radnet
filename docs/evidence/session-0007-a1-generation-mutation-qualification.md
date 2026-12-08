@@ -5,7 +5,7 @@
 Founding SysOp #0 reports all seven selected security generation mutants defeated on the isolated AWS development checkout.
 
 Expected audit source: d12a674fbca5566faf1f75e25492427f2d48dffc
-GitHub branch HEAD independently verified at that SHA; local SHA and raw audit output not separately supplied.
+GitHub branch HEAD independently verified at that SHA. Founding SysOp subsequently confirmed the local SHA on 2026-12-08. Raw audit output not supplied.
 
 Runner: python3 tools/generation_mutation_audit.py
 Selected behaviors: lock transition, suspension transition, credential insertion, credential deletion, login alteration, profile deletion, no-op account changes.
