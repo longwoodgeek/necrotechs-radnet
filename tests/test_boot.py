@@ -10,7 +10,7 @@ class BootTests(unittest.TestCase):
             output = render_boot(str(db))
             self.assertFalse(db.exists())
             self.assertIn("No local journal yet", output)
-            self.assertIn("AXIS connector not installed", output)
+            self.assertIn("AXIS connector: offline bridge bundle only", output)
 
     def test_existing_valid_db(self):
         from radnet.core import EventStore

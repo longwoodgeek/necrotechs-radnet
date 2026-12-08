@@ -2,6 +2,7 @@
 from pathlib import Path
 import sqlite3
 from contextlib import closing
+from .version import VERSION
 
 BANNER = """=========================================
        N E C R O T E C H S
@@ -14,19 +15,26 @@ def render_boot(db_path: str) -> str:
         try:
             with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
                 ok = db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
-                journal = "[ OK ] Existing SQLite journal readable" if ok else "[FAIL] SQLite integrity check failed"
+                has_events = db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
+                if not ok:
+                    journal = "[FAIL] SQLite integrity check failed"
+                elif not has_events:
+                    journal = "[FAIL] SQLite file is not a RadNet journal (no events table)"
+                else:
+                    journal = "[ OK ] Existing SQLite journal readable"
         except (sqlite3.Error, OSError):
             journal = "[FAIL] Existing SQLite journal unavailable"
     else:
         journal = "[ -- ] No local journal yet (created on first post)"
     return "\n".join([
         BANNER,
-        "RADNET SYSTEM INITIALIZATION",
+        f"RADNET SYSTEM INITIALIZATION v{VERSION}",
         "[ OK ] Python runtime",
         journal,
         "[ -- ] Cryptographic identity not implemented",
         "[ -- ] Federation transport not implemented",
-        "[ -- ] AXIS connector not installed",
+        "[ -- ] AXIS connector: offline bridge bundle only (no live link)",
         "",
         "NODE MODE       : LOCAL DEVELOPMENT",
         "SECURITY STATUS : EXPERIMENTAL / NOT SECURE",

@@ -23,4 +23,6 @@ Goal: portable local identity, truthful capability status, and headless-compatib
 2. Verify explicit identity initialization, restart persistence, and refusal to overwrite.
 3. Verify missing/corrupt identity does not create a replacement.
 4. Validate status never claims RF connectivity or authenticated identity without evidence.
-5. Verify terminal station-status rendering and restart persistence (observed on Pi 5, Nov 14, 2026).\n6. Confirm 55/55 unit tests passed on Pi 5 (user-provided test result, Nov 14, 2026).\n7. Check GitHub mergeability and any conflicts before merging; capability evidence inventory remains a future milestone.
+5. Verify terminal station-status rendering and restart persistence (observed on Pi 5, Nov 14, 2026).
+6. Confirm 55/55 unit tests passed on Pi 5 (user-provided test result, Nov 14, 2026).
+7. Check GitHub mergeability and any conflicts before merging; capability evidence inventory remains a future milestone.

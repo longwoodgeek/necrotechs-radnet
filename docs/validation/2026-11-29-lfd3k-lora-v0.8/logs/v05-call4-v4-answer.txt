@@ -1,0 +1,44 @@
+[   0.54] >> AT+FWD=RADNET,<lan-address>,2323,T
+[   0.65] << AT+FWD=RADNET,<lan-address>,2323,T
+[   0.65] << OK
+[   1.62] >> AT+PUB=RADNET
+[   1.73] << AT+PUB=RADNET
+[   1.73] << OK
+[   2.71] >> ATS0=1
+[   2.82] << ATS0=1
+[   2.82] << OK
+[  18.88] << RING
+[  19.86] << BRIDGE RADNET
+[  32.88] << NO CARRIER
+[  32.88] ok waiting for 'NO CARRIER'
+[  34.94] >> AT+PUB=0
+[  35.05] << AT+PUB=0
+[  35.05] << OK
+[  36.02] >> ATS0=0
+[  36.13] << ATS0=0
+[  36.13] << OK
+[  37.11] >> AT+FWD=RADNET
+[  37.22] << AT+FWD=RADNET
+[  37.22] << OK
+[  38.19] >> AT&V
+[  38.30] << AT&V
+[  38.30] << E1 V1 NAME AXISMODEM-V4
+[  38.30] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=002 S31=001 S32=000
+[  38.30] << TX POWER S30=2 dBm chip, about 14 dBm out
+[  38.30] << RADIO OK
+[  38.30] << WIFI AP ON AXISMODEM-V4  STA <ssid>
+[  38.30] << PWSHOW 0
+[  38.30] << PUB NONE
+[  38.30] << FWD 0
+[  38.30] << BEACON ON
+[  38.30] << DIR 2
+[  38.30] << MODE LFD3K-SM
+[  38.30] << VOICE 0 0
+[  38.30] << STACK FREE 4520
+[  38.30] << HEAP MIN 115532
+[  38.30] << TIER NONE
+[  38.30] << RETRAINS LORA SF8 BW500 12500, LORA SF9 BW500 7031, LORA SF8 BW500 12500, LORA SF9 BW500 7031
+[  38.30] << LZ ON RATIO 1.1
+[  38.30] << LINK OFF
+[  38.30] << OK
+v4 exit=0

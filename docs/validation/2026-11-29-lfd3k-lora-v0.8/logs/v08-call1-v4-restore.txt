@@ -1,0 +1,30 @@
+[   0.54] >> AT+PUB=0
+[   0.65] << AT+PUB=0
+[   0.65] << OK
+[   1.62] >> ATS0=0
+[   1.73] << ATS0=0
+[   1.73] << OK
+[   2.71] >> AT+FWD=RADNET
+[   2.82] << AT+FWD=RADNET
+[   2.82] << OK
+[   3.79] >> AT&V
+[   3.90] << AT&V
+[   3.90] << E1 V1 NAME AXISMODEM-V4
+[   3.90] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=002 S31=001 S32=000
+[   3.90] << TX POWER S30=2 dBm chip, about 14 dBm out
+[   3.90] << RADIO OK
+[   3.90] << WIFI AP ON AXISMODEM-V4  STA <ssid>
+[   3.90] << PWSHOW 0
+[   3.90] << PUB NONE
+[   3.90] << FWD 0
+[   3.90] << BEACON ON
+[   3.90] << DIR 2
+[   3.90] << MODE LFD3K-SM
+[   3.90] << VOICE 0 0
+[   3.90] << STACK FREE 4520
+[   3.90] << HEAP MIN 119676
+[   3.90] << TIER NONE
+[   3.90] << RETRAINS LORA SF9 BW500 7031, LORA SF8 BW500 12500, LORA SF9 BW500 7031, LORA SF8 BW500 12500
+[   3.90] << LZ ON RATIO 1.1
+[   3.90] << LINK OFF
+[   3.90] << OK

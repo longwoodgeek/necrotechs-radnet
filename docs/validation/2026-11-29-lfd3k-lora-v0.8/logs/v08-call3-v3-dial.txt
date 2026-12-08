@@ -1,0 +1,159 @@
+HOST_APP_STOPPED inactive 2026-11-29T19:27:08-05:00
+[   0.10] << ESP-ROM:esp32s3-20210327
+[   0.10] << Build:Mar 27 2021
+[   0.10] << rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   0.10] << SPIWP:0xee
+[   0.10] << mode:DIO, clock div:1
+[   0.10] << load:0x3fce2830,len:0x5d4
+[   0.10] << load:0x403c8700,len:0x4
+[   0.10] << load:0x403c8704,len:0xb8c
+[   0.10] << load:0x403cb700,len:0x267c
+[   0.10] << entry 0x403c8874
+[   6.21] << ESP-ROM:esp32s3-20210327
+[   6.21] << Build:Mar 27 2021
+[   6.21] << rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[   6.21] << Saved PC:0x403761dd
+[   6.21] << SPIWP:0xee
+[   6.21] << mode:DIO, clock div:1
+[   6.21] << load:0x3fce2830,len:0x5d4
+[   6.21] << load:0x403c8700,len:0x4
+[   6.21] << load:0x403c8704,len:0xb8c
+[   6.21] << load:0x403cb700,len:0x267c
+[   6.21] << entry 0x403c8874
+[   6.71] << ⁿ
+[   8.51] >> AT
+[   8.61] << AT
+[   8.61] << OK
+[   9.52] >> AT&V
+[   9.62] << AT&V
+[   9.62] << E1 V1 NAME AXISMODEM-V3
+[   9.62] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=022 S31=001 S32=000
+[   9.62] << TX POWER S30=22 dBm at the antenna
+[   9.62] << RADIO OK
+[   9.62] << WIFI AP ON AXISMODEM-V3  STA <ssid>
+[   9.62] << PWSHOW 0
+[   9.62] << PUB NONE
+[   9.62] << FWD 0
+[   9.62] << BEACON ON
+[   9.62] << DIR 2
+[   9.62] << MODE LFD3K-SM
+[   9.62] << VOICE 0 0
+[   9.62] << STACK FREE 4720
+[   9.62] << HEAP MIN 120804
+[   9.62] << TIER NONE
+[   9.62] << RETRAINS NONE
+[   9.62] << LZ OFF RATIO 1.0
+[   9.62] << LINK OFF
+[   9.62] << OK
+[  10.52] ok waiting for 'NAME AXISMODEM-V3'
+[  10.52] >> ATDT AXISMODEM-V4
+[  10.62] << ATDT AXISMODEM-V4
+[  10.62] << DIALING AXISMODEM-V4
+[  10.62] << RINGING
+[  11.52] << TRAINING SNR -7.5 dB
+[  12.02] << CONNECT LORA SF9 BW500 7031/ARQ/LZ
+[  12.02] ok waiting for 'CONNECT'
+[  12.82] << <ESC>[32m+----------------------------------------------+
+[  12.82] << |          N E C R O T E C H S                 |
+[  12.82] << |                 R A D N E T                  |
+[  12.82] << |           THE NETWORK REMEMBERS            
+[  12.92] <<   |
+[  12.92] << +----------------------------------------------+<ESC>[0m
+[  13.12] << RADNET BBS v0.5-dev // REMOTE SESSION // READ-ONLY
+[  13.12] << AUTHORS UNVERIFIED // No authentication or authorization.
+[  13.12] << This system is experimental. No federation or emergency dispatch.
+[  13.12] << <ESC>[32m[1] MESSAGE BOA
+[  13.32] << RDS       [2] STATION STATUS
+[  13.32] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  13.32] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  13.32] << [7]
+[  13.42] <<  CAPABILITY REGISTRY
+[  13.42] << [0] DISCONNECT<ESC>[0m
+[  13.42] << RADNET:// SELECT > 
+[  13.42] ok waiting for 'SELECT >'
+[  13.42] >> 2
+[  13.72] << 2
+[  14.02] << NECROTECHS RADNET // STATION STATUS v0.5
+[  14.02] << Station identity: NOT CONFIGURED
+[  14.02] << IDENTIFICATION: NOT CONFIGURED
+[  14.02] << DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)
+[  14.02] << NETWORK CONNECTI
+[  14.22] << VITY: NOT VERIFIED
+[  14.22] << Mode: LOCAL DEVELOPMENT / REMOTE SESSION / READ-ONLY
+[  14.22] << Transport: TCP/TELNET SESSION (this connection only; no federation)
+[  14.22] << Caller: CONNECTED / LORA SF9 7031 BPS (MODEM-REPORTED)
+[  14.22] << C
+[  14.52] << aller link (modem-reported, unverified): kind=radio modem=AXISMODEM-V4 tier=SF9 bps=7031 snr=11.3 rssi=-35 retrains=0 lz=1.0
+[  14.52] << Identity: LOCAL / UNVERIFIED
+[  14.52] << Federation: NOT IMPLEMENTED
+[  14.52] << Emergency dis
+[  14.72] << patch: NOT AVAILABLE
+[  14.72] << Journal: readable; 4 most recent events checked (not listed here)
+[  14.72] << THE NETWORK REMEMBERS
+[  14.72] << <ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[  14.72] << [3] CAPTAIN'S LOG        [4] COMMUNI
+[  14.92] << TY RESOURCES
+[  14.92] << [5] NETWORK DIRECTORY    [6] EMERG
+[  15.02] << ENCY INFORMATION
+[  15.02] << [7] CAPABILITY REGISTRY
+[  15.02] << [0] DISCONNECT<ESC>[0m
+[  15.02] << RADNET:// SELECT > 
+[  15.43] ok waiting for 'SELECT >'
+[  15.43] >> 7
+[  15.73] << 7
+[  16.03] << RADNET:// CAPABILITY REGISTRY
+[  16.03] << LOCAL / UNVERIFIED
+[  16.03] << NO LIVE HARDWARE PROBES
+[  16.03] << CALLER               CONNECTED / LORA SF9 7031 BPS (MODEM-REPORTED)
+[  16.03] << LOCAL ARCHIVE        LOCAL SOFTWARE / NOT LIVE-VERI
+[  16.23] << FIED
+[  16.23] << MESSAGE BOARDS       LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[  16.23] << CAPTAIN'S LOG        LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[  16.23] << STATION IDENTITY     SEE STATION STATUS
+[  16.23] << RETICULUM            NOT VERIFIED
+[  16.23] << LORA
+[  16.43] <<  TRANSPORT       CALLER CONNECTED (MODEM-REPORTED)
+[  16.43] << FEDERATION           NOT IMPLEMENTED
+[  16.43] << EVIDENCE RECORDS: 0
+[  16.43] << LIVE VERIFICATION: NONE
+[  16.43] << [1] VIEW CAPABILITY EVIDENCE
+[  16.43] << [0] RETURN
+[  16.43] << CAPABILITY:// > 
+[  16.83] ok waiting for 'CAPABILITY:// >'
+[  16.83] >> 0
+[  17.33] << 0
+[  17.33] << <ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[  17.33] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[  17.33] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[  17.33] << [7] CAPABILITY REGISTRY
+[  17.33] << [0] DISCONNECT<ESC>[0m
+[  17.43] << RADNET:// SELECT > 
+[  17.83] ok waiting for 'SELECT >'
+[  17.83] >> 0
+[  18.23] << 0
+[  18.23] << Disconnecting. THE NETWORK REMEMBERS.
+[  18.23] << NO CARRIER
+[  18.83] ok waiting for 'NO CARRIER'
+[  18.83] >> AT&V
+[  18.93] << AT&V
+[  18.93] << E1 V1 NAME AXISMODEM-V3
+[  18.93] << S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=022 S31=001 S32=000
+[  18.93] << TX POWER S30=22 dBm at the antenna
+[  18.93] << RADIO OK
+[  18.93] << WIFI AP ON AXISMODEM-V3  STA <ssid>
+[  18.93] << PWSHOW 0
+[  18.93] << PUB NONE
+[  18.93] << FWD 0
+[  18.93] << BEACON ON
+[  18.93] << DIR 2
+[  18.93] << MODE LFD3K-SM
+[  18.93] << VOICE 0 0
+[  18.93] << STACK FREE 4720
+[  18.93] << HEAP MIN 117820
+[  18.93] << TIER NONE
+[  18.93] << RETRAINS NONE
+[  18.93] << LZ ON RATIO 1.2
+[  18.93] << LINK OFF
+[  18.93] << OK
+v3 exit=0
+HOST_APP_RESTARTED active stopped for 22 s

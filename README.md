@@ -36,6 +36,8 @@ RadNet is an evolving NecroTechs project investigating how small, inexpensive de
 | Reproducible observations and caveats | [Field tests](docs/field-tests/2026-11-08-radio-tests.md) |
 | Current incident and recovery | [Operation Phoenix](docs/recovery/operation-phoenix-2026-11-09.md) |
 | Roadmap and proposed tools | [Roadmap](docs/roadmap.md) |
+| Terminal listener for telnet and LFD3K-SM modem callers (experimental, opt-in) | [Terminal listener](docs/terminal-listener-lfd3k-sm.md) |
+| AXIS connector: offline board bridge bundle (experimental) | [radnet-bridge v1](docs/axis-bridge-bundle-v1.md) |
 | Experimental HaLow + LoRa heartbeat / SAR connectivity | [Dual-radio field-node concept](docs/concepts/halow-lora-sar-node.md) |
 | Radio/regulatory caution | [Radio safety notes](docs/radio-and-regulatory-notes.md) |
 | Values, attribution and AI transparency | [Engineering charter](docs/engineering-charter.md) |

@@ -1,0 +1,78 @@
+[   0.54] >> AT+FWD=RADNET,<lan-address>,2323,T
+[   0.65] << AT+FWD=RADNET,<lan-address>,2323,T
+[   0.65] << OK
+[   1.62] >> ATDT RADNET
+[   1.73] << ATDT RADNET
+[   1.73] << DIALING RADNET
+[   1.73] << CONNECT WIFI TCP
+[   2.38] << <ESC>[32m+----------------------------------------------+
+[   2.38] << |          N E C R O T E C H S                 |
+[   2.38] << |                 R A D N E T                  |
+[   2.38] << |           THE NETWORK REMEMBERS              |
+[   2.38] << +----------------------------------------------+<ESC>[0m
+[   2.38] << RADNET BBS v0.5-dev // REMOTE SESSION // READ-ONLY
+[   2.38] << AUTHORS UNVERIFIED // No authentication or authorization.
+[   2.38] << This system is experimental. No federation or emergency dispatch.
+[   2.38] << <ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[   2.38] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[   2.38] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[   2.38] << [7] CAPABILITY REGISTRY
+[   2.38] << [0] DISCONNECT<ESC>[0m
+[   2.38] << RADNET:// SELECT > 
+[   2.82] ok waiting for 'SELECT >'
+[   2.82] >> 2
+[   2.92] << 2
+[   3.14] << NECROTECHS RADNET // STATION STATUS v0.5
+[   3.14] << Station identity: NOT CONFIGURED
+[   3.14] << IDENTIFICATION: NOT CONFIGURED
+[   3.14] << DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)
+[   3.14] << NETWORK CONNECTIVITY: NOT VERIFIED
+[   3.14] << Mode: LOCAL DEVELOPMENT / REMOTE SESSION / READ-ONLY
+[   3.14] << Transport: TCP/TELNET SESSION (this connection only; no federation)
+[   3.14] << Caller: CONNECTED / WI-FI MODEM (MODEM-REPORTED)
+[   3.14] << Caller link (modem-reported, unverified): kind=wifi modem=AXISMODEM-V4 tier=WIFI
+[   3.14] << Identity: LOCAL / UNVERIFIED
+[   3.14] << Federation: NOT IMPLEMENTED
+[   3.14] << Emergency dispatch: NOT AVAILABLE
+[   3.14] << Journal: readable; 4 most recent events checked (not listed here)
+[   3.14] << THE NETWORK REMEMBERS
+[   3.14] << <ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[   3.14] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[   3.14] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[   3.14] << [7] CAPABILITY REGISTRY
+[   3.14] << [0] DISCONNECT<ESC>[0m
+[   3.14] << RADNET:// SELECT > 
+[   3.90] ok waiting for 'SELECT >'
+[   3.90] >> 7
+[   4.01] << 7
+[   4.23] << RADNET:// CAPABILITY REGISTRY
+[   4.23] << LOCAL / UNVERIFIED
+[   4.23] << NO LIVE HARDWARE PROBES
+[   4.23] << CALLER               CONNECTED / WI-FI MODEM (MODEM-REPORTED)
+[   4.23] << LOCAL ARCHIVE        LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[   4.23] << MESSAGE BOARDS       LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[   4.23] << CAPTAIN'S LOG        LOCAL SOFTWARE / NOT LIVE-VERIFIED
+[   4.23] << STATION IDENTITY     SEE STATION STATUS
+[   4.23] << RETICULUM            NOT VERIFIED
+[   4.23] << LORA TRANSPORT       NOT CONNECTED
+[   4.23] << FEDERATION           NOT IMPLEMENTED
+[   4.23] << EVIDENCE RECORDS: 0
+[   4.23] << LIVE VERIFICATION: NONE
+[   4.23] << [1] VIEW CAPABILITY EVIDENCE
+[   4.23] << [0] RETURN
+[   4.23] << CAPABILITY:// > 
+[   4.99] ok waiting for 'CAPABILITY:// >'
+[   4.99] >> 0
+[   5.09] << 0
+[   5.20] << <ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[   5.20] << [3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[   5.20] << [5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[   5.20] << [7] CAPABILITY REGISTRY
+[   5.20] << [0] DISCONNECT<ESC>[0m
+[   5.20] << RADNET:// SELECT > 
+[   6.07] ok waiting for 'SELECT >'
+[   6.07] >> 0
+[   6.18] << 0
+[   6.18] << Disconnecting. THE NETWORK REMEMBERS.
+[   6.18] << NO CARRIER
+[   7.16] ok waiting for 'NO CARRIER'

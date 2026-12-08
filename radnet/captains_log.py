@@ -1,12 +1,13 @@
 """Local append-only log projections. Hashes detect changes, not authenticity."""
 import json
-from contextlib import closing
 import re
 import sqlite3
-import unicodedata
+from .text_policy import bounded_text
 from datetime import datetime, timezone
 from pathlib import Path
-from .core import EventStore, event_id
+import os
+from .core import EventStore, event_id, JournalError, JournalDegraded
+from .sqlite_read import read_connection
 
 
 class LogError(ValueError):
@@ -14,11 +15,11 @@ class LogError(ValueError):
 
 
 def text(value, name, limit):
-    if (not isinstance(value, str) or not value.strip() or len(value) > limit
-            or any(unicodedata.category(ch).startswith('C') and ch not in '\n\t'
-                   for ch in value)):
-        raise LogError(f'{name} must be 1..{limit} characters without control/format characters')
-    return value.strip()
+    try:
+        return bounded_text(value, name, limit)
+    except ValueError as exc:
+        raise LogError(str(exc)) from exc
+
 
 
 def identifier(value):
@@ -44,9 +45,44 @@ def timestamp(value):
     return value
 
 
+def validate_log_event(eid, envelope, seq, chains):
+    """Validate one log record in receipt order; advance only its valid chain."""
+    kind = envelope['kind']
+    data = json.loads(envelope['body'])
+    if not isinstance(data, dict) or type(data.get('schema')) is not int or data['schema'] != 1:
+        raise LogError('Unsupported log schema')
+    for key, limit in [('title', 100), ('body', 4000), ('time_source', 200), ('uncertainty', 200)]:
+        text(data[key], key, limit)
+    text(envelope['author'], 'operator', 32)
+    if data['claimed_time'] is not None:
+        timestamp(data['claimed_time'])
+    receipt = data['receipt']
+    timestamp(receipt['time'])
+    if (receipt['source'] != 'local_system_clock_unverified'
+            or receipt['uncertainty'] != 'unknown'
+            or data['provenance'] != 'local_terminal_unverified_operator'
+            or envelope['local_seq'] != seq):
+        raise LogError('Invalid log provenance')
+    if kind == 'log.create':
+        if (data['entry_id'] is not None or data['previous'] is not None
+                or data['reason'] is not None or envelope['parents'] != []):
+            raise LogError('Invalid original entry')
+        root = eid
+        chains[root] = eid
+    else:
+        root = identifier(data['entry_id'])
+        previous = identifier(data['previous'])
+        text(data['reason'], 'correction reason', 500)
+        if chains.get(root) != previous or envelope['parents'] != [previous]:
+            raise LogError('Broken or conflicting correction history')
+        chains[root] = eid
+    return root, data
+
+
 class CaptainsLog:
-    def __init__(self, path):
+    def __init__(self, path, *, remote=False):
         self.path = Path(path)
+        self.remote = remote
 
     def _snapshot(self, db=None):
         """One ordered SQLite snapshot, validated before projection or export."""
@@ -54,7 +90,7 @@ class CaptainsLog:
             if not self.path.exists():
                 return []
             try:
-                with closing(sqlite3.connect(self.path.resolve().as_uri() + '?mode=ro', uri=True)) as reader:
+                with read_connection(self.path, remote=self.remote) as reader:
                     return self._snapshot(reader)
             except (sqlite3.Error, OSError) as exc:
                 raise LogError('Journal unavailable') from exc
@@ -67,34 +103,7 @@ class CaptainsLog:
                 kind = envelope.get('kind')
                 if kind not in ('log.create', 'log.correct'):
                     continue
-                data = json.loads(envelope['body'])
-                if not isinstance(data, dict) or data['schema'] != 1:
-                    raise LogError('Unsupported log schema')
-                for key, limit in [('title', 100), ('body', 4000), ('time_source', 200), ('uncertainty', 200)]:
-                    text(data[key], key, limit)
-                text(envelope['author'], 'operator', 32)
-                if data['claimed_time'] is not None:
-                    timestamp(data['claimed_time'])
-                receipt = data['receipt']
-                timestamp(receipt['time'])
-                if (receipt['source'] != 'local_system_clock_unverified'
-                        or receipt['uncertainty'] != 'unknown'
-                        or data['provenance'] != 'local_terminal_unverified_operator'
-                        or envelope['local_seq'] != seq):
-                    raise LogError('Invalid log provenance')
-                if kind == 'log.create':
-                    if (data['entry_id'] is not None or data['previous'] is not None
-                            or data['reason'] is not None or envelope['parents'] != []):
-                        raise LogError('Invalid original entry')
-                    root = eid
-                    chains[root] = eid
-                else:
-                    root = identifier(data['entry_id'])
-                    previous = identifier(data['previous'])
-                    text(data['reason'], 'correction reason', 500)
-                    if chains.get(root) != previous or envelope['parents'] != [previous]:
-                        raise LogError('Broken or conflicting correction history')
-                    chains[root] = eid
+                root, data = validate_log_event(eid, envelope, seq, chains)
                 records.append({'id': eid, 'entry_id': root, 'received_seq': seq,
                                 'envelope': envelope, 'data': data})
         except (KeyError, ValueError, TypeError, AttributeError, RecursionError) as exc:
@@ -126,12 +135,18 @@ class CaptainsLog:
                     raise LogError('Entry missing or revision changed; reload history before correcting')
             data['receipt'] = {'time': datetime.now(timezone.utc).isoformat(),
                                'source': 'local_system_clock_unverified', 'uncertainty': 'unknown'}
-            return store.append('log.correct' if entry_id else 'log.create', author,
-                                json.dumps(data, ensure_ascii=False), [previous] if previous else [])
+            eid = store.append('log.correct' if entry_id else 'log.create', author,
+                               json.dumps(data, ensure_ascii=False), [previous] if previous else [])
+            store.db.commit()
+            return eid
+        except JournalError as exc:
+            raise LogError(str(exc)) from exc
         except (sqlite3.Error, OSError) as exc:
             raise LogError('Journal write unavailable') from exc
         finally:
             if store is not None:
+                if store.db.in_transaction:
+                    store.db.rollback()
                 store.close()
 
     def create(self, author, title, body, *, claimed_time=None,
@@ -175,9 +190,13 @@ class CaptainsLog:
     def export(self, target):
         target = Path(target)
         database = self.path.resolve()
-        reserved = {database, *(Path(str(database) + suffix)
-                                for suffix in ('-wal', '-shm', '-journal'))}
-        if target.resolve() in reserved:
+        # Compare case-insensitively: macOS (APFS default) and Windows ignore case, so
+        # "journal.sqlite3-WAL" is the same file as the live "-wal" sidecar.
+        def same(path):
+            return os.path.normcase(str(path)).casefold()
+        reserved = {same(database), *(same(str(database) + suffix)
+                                      for suffix in ('-wal', '-shm', '-journal'))}
+        if same(target.resolve()) in reserved:
             raise LogError('Export cannot use the journal or its SQLite sidecar filenames')
         archive = {'schema': 1, 'notice': 'Local archive; authors and times are not authenticated. '
                    'Hashes are not signatures. Receipt sequence is local ordering only.',

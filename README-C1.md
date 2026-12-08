@@ -1,0 +1,3 @@
+# RadNet v0.8C1 experimental patch
+Baseline members.py Git blob f8e1c5988f45efc0f7a421f5f464d412ff1ebba2.
+Additive, explicit credential table initialization in the existing registry; no membership schema version change. Trusted local API only. No login endpoint, verification, recovery, replacement or session handling. Do not initialize on production. Password length 15–256 Unicode characters, scrypt-v1 fixed N=131072,r=8,p=1, 32-byte salt and digest. One concurrent hash per process, not a global rate limit. Revocation removes the credential row logically, not securely from backups or SQLite storage. Existing membership API remains unchanged. Schema collision validation and migration failure tests remain pending. Run full regression suite before committing.

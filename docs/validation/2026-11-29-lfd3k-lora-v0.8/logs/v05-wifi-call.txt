@@ -1,0 +1,153 @@
+
+>>> AT+WIFI?
+AT+WIFI?
+WIFI AP AXISMODEM-V4 0 CLIENTS STA <ssid> <lan-address>
+
+OK
+
+>>> AT+FWD=RADNET,<lan-address>,2323,T
+AT+FWD=RADNET,<lan-address>,2323,T
+OK
+
+>>> ATDT RADNET
+ATDT RADNET
+DIALING RADNET
+
+CONNECT WIFI TCP
+<ESC>[32m+----------------------------------------------+
+|          N E C R O T E C H S                 |
+|                 R A D N E T                  |
+|           THE NETWORK REMEMBERS              |
++----------------------------------------------+<ESC>[0m
+RADNET BBS v0.5-dev // REMOTE SESSION // READ-ONLY
+AUTHORS UNVERIFIED // No authentication or authorization.
+This system is experimental. No federation or emergency dispatch.
+
+<ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[0] DISCONNECT<ESC>[0m
+RADNET:// SELECT > 
+>>> 2
+2
+
+<ESC>[32mNECROTECHS RADNET // STATION STATUS v0.5
+Station identity: NOT CONFIGURED
+IDENTIFICATION: NOT CONFIGURED
+DRINKING PRIVILEGES: DENIED (station policy: no beverages near hardware)
+NETWORK CONNECTIVITY: NOT VERIFIED
+Mode: LOCAL DEVELOPMENT / REMOTE SESSION / READ-ONLY
+Transport: TCP/TELNET SESSION (this connection only; no federation)
+Caller link (modem-reported, unverified): kind=wifi modem=AXISMODEM-V4 tier=WIFI
+Identity: LOCAL / UNVERIFIED
+Federation: NOT IMPLEMENTED
+Emergency dispatch: NOT AVAILABLE
+Journal: readable; showing up to 2 recent events
+THE NETWORK REMEMBERS<ESC>[0m
+
+<ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[0] DISCONNECT<ESC>[0m
+RADNET:// SELECT > 
+>>> 1
+1
+
+BOARD CONSOLE // AUTHORS UNVERIFIED // NO FEDERATION // READ-ONLY
+
+BOARDS:
+[1] Field reports
+[N] New board  [0] Return
+BOARD:// > 
+>>> 1
+1
+
+Field reports // PAGE 1
+[1] LP-008 - Longwood
+[N] New post  [>] Next  [<] Previous  [0] Boards
+POSTS:// > 
+>>> 1
+1
+
+LP-008
+By Longwood [UNVERIFIED]
+ten probes acked
+
+Field reports // PAGE 1
+[1] LP-008 - Longwood
+[N] New post  [>] Next  [<] Previous  [0] Boards
+POSTS:// > 
+>>> n
+n
+Posting is disabled on this connection (read-only listener).
+
+Field reports // PAGE 1
+[1] LP-008 - Longwood
+[N] New post  [>] Next  [<] Previous  [0] Boards
+POSTS:// > 
+>>> 0
+0
+
+BOARDS:
+[1] Field reports
+[N] New board  [0] Return
+BOARD:// > 
+>>> N
+N
+Posting is disabled on this connection (read-only listener).
+
+BOARDS:
+[1] Field reports
+[N] New board  [0] Return
+BOARD:// > 
+>>> 0
+0
+
+<ESC>[32m[1] MESSAGE BOARDS       [2] STATION STATUS
+[3] CAPTAIN'S LOG        [4] COMMUNITY RESOURCES
+[5] NETWORK DIRECTORY    [6] EMERGENCY INFORMATION
+[0] DISCONNECT<ESC>[0m
+RADNET:// SELECT > 
+>>> 0
+0
+Disconnecting. THE NETWORK REMEMBERS.
+
+NO CARRIER
+
+>>> AT&V
+AT&V
+E1 V1 NAME AXISMODEM-V4
+S00=000 S02=043 S07=030 S12=050 S20=020 S21=007 S22=020 S30=002 S31=001 S32=000
+
+TX POWER S30=2 dBm chip, about 14 dBm out
+
+RADIO OK
+
+WIFI AP ON AXISMODEM-V4  STA <ssid>
+
+PWSHOW 0
+
+PUB NONE
+
+FWD 1
+
+BEACON ON
+
+DIR 2
+
+MODE LFD3K-SM
+
+VOICE 0 0
+
+STACK FREE 4520
+
+HEAP MIN 116956
+
+TIER NONE
+RETRAINS NONE
+
+LZ OFF RATIO 1.0
+
+LINK OFF
+
+OK
