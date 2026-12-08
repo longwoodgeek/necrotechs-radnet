@@ -18,7 +18,7 @@ Following discussion of Gerry's Google Playground game (https://playground.googl
 ## Non-negotiable boundaries
 Entertainment is voluntary; game performance must not confer actual station authority, emergency priority, or access to protected data. Simulated security exercises remain isolated from real credentials, networks and emergency operations. Emergency traffic takes precedence; recreational services must be suspendable without impairing core communications. Do not add a dependency on federation before it is qualified. No implementation, production deployment or founding-member alpha scope expansion authorized. Game name, mechanics, protocol and educational curriculum remain OPEN.
 
-## Proposed maxim (not yet ratified)
-Make learning an adventure, not an obligation.
+## Ratified maxim (2026-12-08 — Founding SysOp #0)
+**Make learning an adventure, not an obligation.**
 
 Purpose: build a community people enjoy visiting, where learning can emerge naturally through play.
