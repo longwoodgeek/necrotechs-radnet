@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 and A2.2 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -14,7 +14,7 @@ Preserve existing governance: permanent station-local human numbers, founder #0,
 
 A1 authentication supplies identity context, not permission. Every protected action must evaluate current actor eligibility, session validity, local authority and target scope at the execution boundary. A prior session validation or cached role alone is insufficient. Atomic authorization across membership registry and journal remains OPEN. No interactive system login or implicit administrative rights for machine identities.
 
-## A2.2 — Proposed next decision (not ratified)
+## A2.2 — Permission precedence (ratified 2026-12-09)
 
 Default deny. A role or valid explicit grant may authorize a specific action within its scope, subject to applicable restrictions. Explicit applicable denial overrides permission grants; suspension, revocation, security lock and invalid sessions cannot be bypassed by role or grant. No authority by omission, unknown permission or foreign role. Define explicit deny administration and founder safeguards before implementation; do not create a generic founder bypass.
 
@@ -23,3 +23,5 @@ Default deny. A role or valid explicit grant may authorize a specific action wit
 Role matrix, permission identifiers, scope model, conflict rules, delegation bounds, founder succession and lock recovery, system capability assignments, audit, transactional enforcement, qualification and remote transport integration. Existing A1 and First Contact boundaries unchanged. No executable change, main merge, remote credential exposure, or production deployment authorized.
 
 Companion ratified maxims: Authentication proves identity. Authorization grants action. Authority grants responsibility, not immunity. Identity travels. Authority stays local.
+
+Founding SysOp #0 explicitly ratified A2.2: "Default deny, with explicit applicable denial overriding permission grants." This applies to protected human actions; guest and system application contexts require separate design. Administrative control of denials, founder safeguards, delegation constraints and atomic enforcement remain open. No executable changes authorized.
