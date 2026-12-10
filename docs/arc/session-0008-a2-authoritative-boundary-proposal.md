@@ -29,3 +29,7 @@ D3 disposable synthetic protected operation with persistent individual exact-sco
 D4 fail closed on audit failure and uncertain outcome reconciliation; no external side effects at initial gate.
 
 Founding SysOp retains authority. Upon ratification, implement in isolated tests, no production deploy or main merge. Operation First Contact unchanged.
+
+## Ratification — December 10, 2026
+
+Founding SysOp #0 explicitly instructed “R&I and proceed!” and endorsed the modeling and prevention of out-of-scope actions. D1–D4 ratified as the engineering boundary for the isolated A2 experiment. Proceed incrementally: first persistent exact-scope individual policy storage in disposable registry fixtures; then session-bound atomic synthetic execution, then adversarial qualification. No real administrative authority, production migration, main merge or remote exposure authorized. Proposed maxims ratified in the same exchange. Existing role mappings, delegation, approval, timed permissions and cross-store integration remain deferred. The document's original PROPOSED text is preserved as historical context; this supplement governs its current decision status.
