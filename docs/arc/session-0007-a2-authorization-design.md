@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.10 and A2.10.1 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.11 (including A2.10.1) DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -157,3 +157,15 @@ The ratified specification outline comprises these sections (exact field names, 
 Mandatory safeguards: no valid authoritative manifest, no authorized execution; an application cannot modify its own authoritative manifest; approved capabilities must be enforced externally to the application rather than relying on self-policing. A YAML file's existence or a self-asserted approval field alone does not establish valid authority. Preserve A2.2 default deny and applicable explicit-denial precedence, A2.7 action and resource boundaries, A2.8 audit requirements and A2.10 non-login, function-restricted machine identity rules.
 
 Exact YAML schema, safe parsing and validation, authoritative approval and integrity verification, version activation, runtime binding, scheduling and time semantics, resource isolation, revocation, audit and failure behavior remain OPEN. No new machine identities, concrete capability assignments, executable changes, production deployment, remote credential exposure or First Contact changes authorized.
+
+## A2.11 — Standard foundational roles, extensible specialist roles and service-resource-action permission naming (ratified 2026-12-10)
+
+Founding SysOp #0 authorized R&I of A2.11. Adopt foundational roles Guest (public access context, not necessarily a registered principal), Member, Moderator, SysOp (delegated administration), and Governing SysOp (protected governance). Founding SysOp remains a permanent historical designation distinct from current governing authority under A2.9. Roles may be composed with independently scoped, attributable, time-bounded assignments subject to all applicable restrictions.
+
+Specialist role candidates include Archivist, File Librarian, Game Operator, EmOps, SLAS, Auditor and Maintainer. Their individual permission mappings and activation remain subject to separate design and qualification; this decision does not grant anyone additional authority.
+
+Use consistent service.resource.action permission identifiers, with resource instances and scope assigned separately. Examples: bbs.board.read, bbs.post.create, bbs.post.moderate, membership.member.invite, membership.member.suspend, authority.grant.create, authority.grant.revoke, archive.record.verify, system.manifest.approve, audit.record.read. These are illustrative identifiers, not an activated or exhaustive permission catalog. Unknown permissions fail closed under A2.2.
+
+The Founding SysOp additionally endorsed YAML and accessible higher-level standards for contributors who are less technically oriented, emphasizing that willingness to learn should open more doors in RadNet and NecroTechs. Record this as an educational and accessibility design direction: prefer human-readable declarative specifications, documentation and opportunities to develop competence. Willingness to learn does not by itself confer privileged authority or waive security, validation or qualification requirements. Exact onboarding, training and competency mechanisms remain OPEN.
+
+Individual role-to-permission mappings, canonical identifier catalog, validation, specialist role activation and atomic enforcement remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
