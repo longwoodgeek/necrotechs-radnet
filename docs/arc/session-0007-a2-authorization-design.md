@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.8 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.9 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -102,3 +102,16 @@ Every exercise of administrative authority must leave attributable durable audit
 - Audit records must preserve provenance and accountability without overstating authenticity or tamper resistance. Failed audit persistence must prevent protected administrative success; emergency continuity needs separately ratified design and must not silently bypass mandatory safeguards.
 
 Audit schema, storage and retention limits, tamper detection, external anchoring, restricted access, emergency continuity, failure recovery and atomic enforcement across resources remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
+
+## A2.9 — Permanent founding identity with protected, explicitly authorized governance succession (ratified 2026-12-10)
+
+Founding SysOp #0 explicitly ratified A2.9 including its companion maxim: **Inherit the responsibility, not the identity.**
+
+Separate permanent founding identity from current governing authority and the controlled transfer of governing responsibility. Member #0 remains the historical founding member; no successor inherits their UUID, number, credentials or personal identity. A successor exercises explicitly established station-local governing authority under their own identity.
+
+- Voluntary succession requires authenticated governing authority and an explicitly authorized transfer procedure.
+- Incapacity or death requires a previously established, protected succession procedure; inactivity alone is not permission to seize a station. Absence is not abandonment.
+- Preserve founding identity, station identity and governance provenance. Every transfer requires durable attributable audit evidence under A2.8.
+- External stations do not automatically acquire authority over an orphaned station. A2.2 denial precedence, A2.3 delegation constraints and A2.6 independent authorization requirements remain applicable; no generic founder or successor authentication bypass.
+
+Exact succession ceremony, eligibility, approval requirements, retirement options, founder lock recovery, contingency recovery materials, authority transfer atomicity and safeguards against unauthorized takeover remain OPEN. Existing founder protections in the membership implementation remain unchanged pending qualified design and implementation. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
