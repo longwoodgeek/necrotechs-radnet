@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.5 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.6 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -61,3 +61,16 @@ Support persistent and time-bounded permissions with lifetime explicitly establi
 - Unreliable timekeeping must not silently extend temporary privileges.
 
 Trusted time, clock rollback, restart and disconnected-operation behavior, exact expiry representation, renewal procedures, handling of uncertain time, audit durability and atomic enforcement remain OPEN. No executable changes, production deployment or First Contact changes authorized.
+
+## A2.6 — Separation of duties and configurable independent authorization requirements (ratified 2026-12-09)
+
+Founding SysOp #0 explicitly ratified A2.6 including its companion maxim: **No safeguard is independent if the same authority controls both sides.**
+
+Support configurable authorization levels, genuine independent dual authorization where required by policy, and explicitly defined safeguards for single-operator stations. Preserve accountability and prevent silent bypasses. Single-operator safeguards must never be represented as independent two-person authorization.
+
+- Dual authorization requires distinct authorized human identities; multiple sessions of one member or a system application cannot substitute for a second person.
+- Approvals must bind to the specific operation and its parameters; changes require new approvals. Revalidate applicable authority, eligibility, scope, expiry and operation integrity at execution.
+- Proposed classifications: routine (one authorized operator), elevated (fresh authentication), critical (independent dual authorization), foundational (protected governance procedure). Exact classifications, operation assignments and configuration boundaries remain OPEN; no blanket mandatory dual approval for all station administration.
+- Single-operator safeguards such as fresh authentication, offline recovery material, documented confirmation and durable audit evidence are future design candidates, not approved bypass mechanisms. Existing mandatory safeguards must not be silently downgraded or waived by local configuration.
+
+Approval lifetime, independent identity assurance, initiation/approval/execution separation, replay prevention, cancellation, emergency exceptions, audit durability, atomic enforcement and single-operator recovery remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
