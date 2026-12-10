@@ -27,6 +27,7 @@ class _Session:
     context: _Connection = field(repr=False)
     idle: float
     absolute: float
+    incarnation: object = field(default_factory=object, repr=False, compare=False)
 
 
 class Sessions:
@@ -54,6 +55,7 @@ class Sessions:
         self._sessions = {}
         self._pending = {}
         self._closed = False
+        self._last_time = None
         self._pid = os.getpid()
         self._owner = object()
         self._key = (self._pid, self.station)
@@ -77,8 +79,13 @@ class Sessions:
 
     def _time(self):
         value = self.clock()
-        if not math.isfinite(value):
+        if (type(value) not in (int, float) or not math.isfinite(value)
+                or (self._last_time is not None and value < self._last_time)):
+            # A clock fault invalidates all existing and pending admissions.
+            self._sessions.clear()
+            self._pending.clear()
             raise ValueError("Invalid monotonic clock")
+        self._last_time = value
         return value
 
     def _expire(self, now):
@@ -175,6 +182,8 @@ class Sessions:
                 self._expire(now)
                 current = self._sessions.get(handle)
                 if (current is None or current.context is not context
+                        or current.incarnation is not session.incarnation
+                        or current.member != session.member
                         or current.generation != session.generation):
                     return None
                 if generation != current.generation:
@@ -184,12 +193,59 @@ class Sessions:
                     self._sessions[handle] = _Session(current.member,
                         current.generation, context,
                         min(current.absolute, max(current.idle, now + self.idle)),
-                        current.absolute)
+                        current.absolute, current.incarnation)
                 return current.member
         except (MemberError, sqlite3.Error, ValueError, TypeError, OSError,
                 MemoryError, OverflowError):
-            self.logout(context, handle)
+            # Do not remove a replacement session on an old request failure.
+            with self._lock:
+                current = self._sessions.get(handle)
+                if (current is not None and "session" in locals()
+                        and session is not None and current.context is context
+                        and current.incarnation is session.incarnation):
+                    del self._sessions[handle]
             return None
+
+    def _capture(self, context, handle):
+        """Internal incarnation snapshot before waiting for a DB transaction."""
+        if type(handle) is not bytes or len(handle) != 32:
+            return None
+        with self._lock:
+            if not self._context(context):
+                return None
+            self._expire(self._time())
+            session = self._sessions.get(handle)
+            return session if session is not None and session.context is context else None
+
+    def _revalidate_locked(self, members, context, handle, captured):
+        """Internal helper: caller owns DB write transaction AND registry lock.
+
+        No authority or commit capability returned. Only for trusted integration.
+        A mere in_transaction flag cannot prove write-lock ownership; dispatcher
+        must acquire BEGIN IMMEDIATE itself, on the registry connection.
+        """
+        if (type(members) is not Members or not members.db.in_transaction
+                or members.station_uuid != self.station
+                or type(captured) is not _Session or type(handle) is not bytes
+                or len(handle) != 32 or not self._context(context)):
+            return None
+        # Bind to the exact registry file, not just its claimed station UUID.
+        filename = members.db.execute("PRAGMA database_list").fetchone()[2]
+        if not filename or Path(filename).resolve() != self.path:
+            return None
+        self._expire(self._time())
+        current = self._sessions.get(handle)
+        if (current is None or current.context is not context
+                or current.incarnation is not captured.incarnation
+                or current.member != captured.member
+                or current.generation != captured.generation):
+            return None
+        snapshot = Authentication(members)._snapshot(current.member)
+        if snapshot is None or snapshot[0] != current.generation:
+            del self._sessions[handle]
+            return None
+        self._expire(self._time())
+        return current.member if self._sessions.get(handle) is current else None
 
     def logout(self, context, handle):
         with self._lock:
