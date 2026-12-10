@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.6 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.7 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -74,3 +74,18 @@ Support configurable authorization levels, genuine independent dual authorizatio
 - Single-operator safeguards such as fresh authentication, offline recovery material, documented confirmation and durable audit evidence are future design candidates, not approved bypass mechanisms. Existing mandatory safeguards must not be silently downgraded or waived by local configuration.
 
 Approval lifetime, independent identity assurance, initiation/approval/execution separation, replay prevention, cancellation, emergency exceptions, audit durability, atomic enforcement and single-operator recovery remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
+
+## A2.7 — Explicit action and resource-scoped authority using stable resource identities (ratified 2026-12-09)
+
+Founding SysOp #0 explicitly ratified A2.7 including its companion maxim: **Authority without boundaries is authority without restraint.**
+
+Every permission must identify the permitted action and applicable resource scope. Resource identity must be stable and independent of mutable display names. Proposed scope categories are station, service, collection, resource, individual object and personal; exact representations and inheritance rules remain OPEN.
+
+- Renaming a resource must not alter its permission assignments.
+- Moving a resource must not silently broaden access. Evaluate changed resource relationships and applicable policy at the execution boundary.
+- Deletion and recreation must not resurrect obsolete permissions. Resource identities and lifecycle rules must prevent accidental identity reuse.
+- Broader resource scopes do not confer unrelated actions or implicit cross-service authority.
+- Personal scopes must resolve ownership from authoritative state, not a client claim.
+- A2.2 applicable explicit denial precedence, A2.3 delegation containment, A2.4 provenance and A2.5 expiry remain applicable. A2.6 independent authorization requirements cannot be bypassed by broader scope.
+
+Exact stable identifier formats, resource registry, containment and inheritance semantics, migration and movement procedures, service-specific action catalogs and atomic enforcement remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
