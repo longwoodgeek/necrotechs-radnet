@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.10 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.10 and A2.10.1 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -129,3 +129,31 @@ Separate human roles from system application capabilities. Each registered machi
 - Proposed implementation safeguards: authoritative manifests controlled by authorized administrators rather than the application itself; strict schema validation; fail closed on unknown or invalid capabilities; bind approved manifest version to runtime execution and audit. These mechanisms remain subject to design and qualification.
 
 Manifest format, application registration, execution authentication, scheduler semantics, revocation, individual capability assignments, audit and atomic enforcement remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
+
+## A2.10.1 — Machine Account Specification (MAS) (ratified 2026-12-10)
+
+Founding SysOp #0 explicitly ratified A2.10.1 and its companion maxim: **Define the machine's purpose before granting it power.**
+
+Adopt standardized, version-controlled YAML specifications for registered machine accounts, describing their purpose, execution conditions and externally enforced capabilities and operating boundaries. Potential NecroTechs-wide reuse is a design direction, not an implementation or cross-project deployment mandate.
+
+The ratified specification outline comprises these sections (exact field names, types and schema constraints remain subject to implementation design):
+
+| Section | Purpose |
+| --- | --- |
+| identity | UUID, name and reserved member number |
+| purpose | Intended function and responsibilities |
+| execution | Approved execution method |
+| triggers | Events that initiate execution |
+| schedule | When execution is permitted |
+| capabilities | Allowed and prohibited actions |
+| scope | Accessible resources |
+| limits | CPU, memory, runtime and concurrency |
+| priority | Normal and emergency behavior |
+| failure | Retry, shutdown and escalation policy |
+| audit | Required accountability records |
+| integrity | Manifest version and approval verification |
+| dependencies | Required services and interfaces |
+
+Mandatory safeguards: no valid authoritative manifest, no authorized execution; an application cannot modify its own authoritative manifest; approved capabilities must be enforced externally to the application rather than relying on self-policing. A YAML file's existence or a self-asserted approval field alone does not establish valid authority. Preserve A2.2 default deny and applicable explicit-denial precedence, A2.7 action and resource boundaries, A2.8 audit requirements and A2.10 non-login, function-restricted machine identity rules.
+
+Exact YAML schema, safe parsing and validation, authoritative approval and integrity verification, version activation, runtime binding, scheduling and time semantics, resource isolation, revocation, audit and failure behavior remain OPEN. No new machine identities, concrete capability assignments, executable changes, production deployment, remote credential exposure or First Contact changes authorized.
