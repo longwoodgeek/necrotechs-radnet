@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.4 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.5 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -47,3 +47,17 @@ A legitimately issued grant becomes a recorded act of station authority rather t
 Preserve grant provenance: issuing principal, recipient, time, authority under which issuance occurred, permission and resource scope. Preserve historical evidence and review outcomes rather than silently rewriting the record. Existing explicit denials, account eligibility checks, session validity, grant restrictions and scope limits continue to apply. Continuity is not permission to bypass expiration or explicit revocation.
 
 Exact quarantine mechanism, affected-grant selection (including downstream chains), review authority, reinstatement, audit durability, and atomic enforcement remain OPEN. No executable changes, production deployment, or changes to First Contact authorized.
+
+## A2.5 — Explicit authority lifetimes with automatic expiration (ratified 2026-12-09)
+
+Founding SysOp #0 explicitly ratified A2.5 including its companion maxim: **Temporary responsibility should not become permanent authority by neglect.**
+
+Support persistent and time-bounded permissions with lifetime explicitly established at issuance. Persistent and fixed-duration permissions form the initial design foundation. Scheduled, incident-bound and single-use authority remain future design and qualification work.
+
+- Enforce expiration at the execution boundary, including for existing authenticated sessions. Expired authority cannot be exercised; unrelated membership, contributions and recognition remain unaffected.
+- Preserve original grants, expiry and subsequent authority changes in historical evidence. Expiration is not erasure.
+- Recipients cannot extend their own authority without separate authorization; A2.3 self-escalation restrictions remain in force.
+- Delegated temporary permissions cannot outlive the bounded delegable authority under which they were issued. A2.4 continuity does not extend an original lifetime or override explicit revocation or applicable denial. Ordinary personnel changes do not retroactively invalidate otherwise valid grants.
+- Unreliable timekeeping must not silently extend temporary privileges.
+
+Trusted time, clock rollback, restart and disconnected-operation behavior, exact expiry representation, renewal procedures, handling of uncertain time, audit durability and atomic enforcement remain OPEN. No executable changes, production deployment or First Contact changes authorized.
