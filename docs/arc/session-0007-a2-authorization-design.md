@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.9 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.10 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -115,3 +115,17 @@ Separate permanent founding identity from current governing authority and the co
 - External stations do not automatically acquire authority over an orphaned station. A2.2 denial precedence, A2.3 delegation constraints and A2.6 independent authorization requirements remain applicable; no generic founder or successor authentication bypass.
 
 Exact succession ceremony, eligibility, approval requirements, retirement options, founder lock recovery, contingency recovery materials, authority transfer atomicity and safeguards against unauthorized takeover remain OPEN. Existing founder protections in the membership implementation remain unchanged pending qualified design and implementation. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
+
+## A2.10 — Function-restricted system principals with explicit, bounded capabilities (ratified 2026-12-10)
+
+Founding SysOp #0 authorized R&I of A2.10 and its companion maxim: **A machine may serve with authority, but it must never manufacture its own.** The SysOp additionally proposed a YAML specification for each machine account detailing what it does, when it does it, and how.
+
+Separate human roles from system application capabilities. Each registered machine account must have an explicit, bounded capability manifest covering purpose, permitted actions, resource scope, execution context, triggers and operational limits. YAML is the requested specification direction; exact schema, authoritative loading and runtime enforcement remain OPEN.
+
+- System principals are non-login identities, cannot impersonate human members, grant themselves authority, delegate human permissions or substitute for independent human approval.
+- Disabling an application prevents subsequent authorized execution without erasing historical contributions. Applicable resource limits, denial precedence and administrative audit requirements remain in force.
+- AI-driven applications receive no implicit exemption. Intelligence is not authorization.
+- Prefer ordinary functions without separate durable principals when separate identity is unnecessary. Goose -1 remains the only approved reserved system number; no additional identities or individual capability assignments ratified here.
+- Proposed implementation safeguards: authoritative manifests controlled by authorized administrators rather than the application itself; strict schema validation; fail closed on unknown or invalid capabilities; bind approved manifest version to runtime execution and audit. These mechanisms remain subject to design and qualification.
+
+Manifest format, application registration, execution authentication, scheduler semantics, revocation, individual capability assignments, audit and atomic enforcement remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
