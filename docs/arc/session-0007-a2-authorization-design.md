@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.7 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.8 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -89,3 +89,16 @@ Every permission must identify the permitted action and applicable resource scop
 - A2.2 applicable explicit denial precedence, A2.3 delegation containment, A2.4 provenance and A2.5 expiry remain applicable. A2.6 independent authorization requirements cannot be bypassed by broader scope.
 
 Exact stable identifier formats, resource registry, containment and inheritance semantics, migration and movement procedures, service-specific action catalogs and atomic enforcement remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
+
+## A2.8 — Durable, attributable and privacy-conscious administrative auditing (ratified 2026-12-09)
+
+Founding SysOp #0 explicitly ratified A2.8 and its companion maxim: **Record the exercise of authority, not the existence of the individual.**
+
+Every exercise of administrative authority must leave attributable durable audit evidence. A protected administrative operation must not succeed without its required audit evidence being durably committed. Use a shared atomic transaction or a qualified equivalent coordination mechanism; separate successful writes alone do not establish atomicity.
+
+- Record administrative changes, moderation, grants, removals, explicit denials, account lifecycle changes, configuration changes, independent approvals and execution outcomes. Security authentication events and restricted audit access require appropriate security auditing. Preserve stable actor and target identifiers, action, scope, authority provenance, outcome and appropriate timing and reason, subject to minimization.
+- Ordinary public reading and browsing do not require individual audit trails. Ordinary posting uses message provenance. Avoid unnecessary monitoring; bound and aggregate routine refusals appropriately to resist storage exhaustion.
+- Exclude passwords, recovery codes, session secrets and unrelated private communications. Restrict audit access and apply the privacy charter to retention, archival disclosure and redaction.
+- Audit records must preserve provenance and accountability without overstating authenticity or tamper resistance. Failed audit persistence must prevent protected administrative success; emergency continuity needs separately ratified design and must not silently bypass mandatory safeguards.
+
+Audit schema, storage and retention limits, tamper detection, external anchoring, restricted access, emergency continuity, failure recovery and atomic enforcement across resources remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
