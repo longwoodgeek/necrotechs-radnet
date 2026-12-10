@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 through A2.11 (including A2.10.1) DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.12 (including A2.10.1) DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -169,3 +169,19 @@ Use consistent service.resource.action permission identifiers, with resource ins
 The Founding SysOp additionally endorsed YAML and accessible higher-level standards for contributors who are less technically oriented, emphasizing that willingness to learn should open more doors in RadNet and NecroTechs. Record this as an educational and accessibility design direction: prefer human-readable declarative specifications, documentation and opportunities to develop competence. Willingness to learn does not by itself confer privileged authority or waive security, validation or qualification requirements. Exact onboarding, training and competency mechanisms remain OPEN.
 
 Individual role-to-permission mappings, canonical identifier catalog, validation, specialist role activation and atomic enforcement remain OPEN. No executable changes, production deployment, remote credential exposure or First Contact changes authorized.
+
+## A2.12 — Authoritative authorization enforcement with requirements-driven qualification (ratified 2026-12-10)
+
+Founding SysOp #0 explicitly ratified A2.12 and both companion maxims: **Willingness to learn opens doors. Demonstrated understanding earns responsibility.** and **A rule that is documented but not enforced is merely a suggestion.**
+
+Require a common authoritative authorization mechanism within each station, not a centralized network-wide authority. Protected human and machine operations must evaluate the authoritative identity and execution context, account or application eligibility, session or machine execution validity, applicable role permissions or capabilities, explicit denials, action and resource scope, authority lifetime and independent approval requirements at the execution boundary. Unknown or insufficient authority fails closed. Guest/public access requires a separately defined context and policy.
+
+Authorization and protected execution must share an atomic transaction or a qualified equivalent coordination boundary; required durable audit evidence must be committed consistently with the protected operation under A2.8. A prior successful authorization check alone is insufficient. No caller or service may bypass the common enforcement rules. Exact enforcement interfaces and transaction boundaries remain OPEN.
+
+Translate each ratified A2 requirement into traceable, testable engineering requirements and apply the existing tiered qualification protocol. Include positive and negative authorization, scope containment, denial precedence, expiration, bounded delegation and escalation prevention, concurrency and revocation races, manifest integrity, storage and audit failure, and selected mutation testing. Include focused, integration, adversarial and full regression qualification at the applicable milestones; platform and independent qualification remain necessary for release/certification. No assumed test counts or claims of implementation qualification.
+
+The educational maxim reinforces the A2.11 accessibility and onboarding direction: willingness to learn opens participation opportunities; demonstrated understanding informs explicitly authorized, scoped responsibility. Neither willingness nor demonstrated competence alone grants privileges. The enforcement maxim reinforces evidence-driven implementation and verification.
+
+## A2 initial architecture ratification checkpoint — 2026-12-10
+
+DECIDED: A2.1 through A2.12 inclusive, plus A2.10.1 (13 ratified design decisions). Initial architecture ratification is complete; implementation and certification are not. Next proposed engineering phase: consolidate requirement identifiers, acceptance criteria, dependencies, enforcement boundaries and test traceability before executable changes. Exact role-permission mappings, delegation and succession mechanisms, time semantics, MAS schema and runtime isolation, audit durability, transaction coordination and transport integration remain open. Existing A1 qualified local-only boundaries and First Contact service remain unchanged. TT-0 Uncertified. No executable changes, main merge, remote credential exposure or production deployment authorized by this checkpoint.
