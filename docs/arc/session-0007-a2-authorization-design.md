@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1 and A2.2 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1, A2.2 and A2.3 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -25,3 +25,15 @@ Role matrix, permission identifiers, scope model, conflict rules, delegation bou
 Companion ratified maxims: Authentication proves identity. Authorization grants action. Authority grants responsibility, not immunity. Identity travels. Authority stays local.
 
 Founding SysOp #0 explicitly ratified A2.2: "Default deny, with explicit applicable denial overriding permission grants." This applies to protected human actions; guest and system application contexts require separate design. Administrative control of denials, founder safeguards, delegation constraints and atomic enforcement remain open. No executable changes authorized.
+
+## A2.3 — Bounded delegation without privilege escalation (ratified 2026-12-09)
+
+Founding SysOp #0 explicitly ratified A2.3 including its companion maxim: **Authority may be delegated, but never multiplied by delegation.**
+
+- Exercising a permission and granting it to another principal require separate authority.
+- A delegation must remain within the actor's currently effective and explicitly delegable action and resource scope. No self-escalation or unauthorized redelegation, including through role assignment or indirect grant chains.
+- Preserve existing moderator grant-only boundaries: moderators cannot remove permissions or use explicit denials or equivalent indirect operations to circumvent that restriction.
+- Protect founder governance from unauthorized delegated changes; no generic member #0 authentication or authorization bypass.
+- Audit grants, denials and removals with actor, target, scope and outcome. Exact audit durability and atomic enforcement remain open.
+
+Administrative permission identifiers, protected founder operations, succession, downstream grant validity after loss of delegator authority, scope containment, and enforcement transaction design remain OPEN. No executable changes, production deployment, or changes to First Contact authorized.
