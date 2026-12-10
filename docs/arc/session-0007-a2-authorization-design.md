@@ -1,6 +1,6 @@
 # ARC 0007 — A2 Authorization architecture
 
-2026-12-09 | A2.1, A2.2 and A2.3 DECIDED by Founding SysOp #0 | TT-0 Uncertified
+2026-12-09 | A2.1 through A2.4 DECIDED by Founding SysOp #0 | TT-0 Uncertified
 
 ## A2.1 — Hybrid roles and scoped permissions
 
@@ -37,3 +37,13 @@ Founding SysOp #0 explicitly ratified A2.3 including its companion maxim: **Auth
 - Audit grants, denials and removals with actor, target, scope and outcome. Exact audit durability and atomic enforcement remain open.
 
 Administrative permission identifiers, protected founder operations, succession, downstream grant validity after loss of delegator authority, scope containment, and enforcement transaction design remain OPEN. No executable changes, production deployment, or changes to First Contact authorized.
+
+## A2.4 — Context-aware delegation continuity with auditable provenance (ratified 2026-12-09)
+
+Founding SysOp #0 explicitly ratified A2.4 including its companion maxim: **Authority has provenance. Preserve it.**
+
+A legitimately issued grant becomes a recorded act of station authority rather than a perpetual dependency on the individual grantor. Ordinary resignation, retirement or role reassignment does not itself invalidate existing valid grants. Security compromise or abuse of delegated authority requires suspension of affected grants pending authorized review. Fraudulent or otherwise invalid original grants confer no legitimate authority and must be invalidated. Do not infer recipient misconduct from the grantor's misconduct alone.
+
+Preserve grant provenance: issuing principal, recipient, time, authority under which issuance occurred, permission and resource scope. Preserve historical evidence and review outcomes rather than silently rewriting the record. Existing explicit denials, account eligibility checks, session validity, grant restrictions and scope limits continue to apply. Continuity is not permission to bypass expiration or explicit revocation.
+
+Exact quarantine mechanism, affected-grant selection (including downstream chains), review authority, reinstatement, audit durability, and atomic enforcement remain OPEN. No executable changes, production deployment, or changes to First Contact authorized.
