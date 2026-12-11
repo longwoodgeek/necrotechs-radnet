@@ -35,8 +35,9 @@ def _valid(g):
             and type(g.depth) is int and 0 <= g.depth <= MAX_DEPTH
             and _time(g.issued)
             and (g.expires is None or (_time(g.expires) and g.expires > g.issued))
-            and (g.parent is None or _uuid(g.parent))
-            and type(g.state) is str and g.state in STATES)
+            and (g.parent is None or (_uuid(g.parent) and g.parent != g.grant_id))
+            and type(g.state) is str and g.state in STATES
+            and (g.state != "expired" or g.expires is not None))
 
 def _contained(parent, child):
     return (child.parent == parent.grant_id
@@ -45,6 +46,7 @@ def _contained(parent, child):
                 (parent.station,parent.action,parent.resource)
             and child.depth < parent.depth
             and child.issued >= parent.issued
+            and (parent.expires is None or child.issued < parent.expires)
             and (parent.expires is None or
                  (child.expires is not None and child.expires <= parent.expires)))
 
@@ -74,7 +76,8 @@ def can_delegate(lineage, child, now, *, actor, eligible, delegable):
     principals = {lineage[0].issuer}
     for i,g in enumerate(lineage):
         if (g.grant_id in ids or g.recipient in principals or g.issued > now
-                or g.state in ("invalid","quarantined")):
+                or g.state in ("invalid","quarantined")
+                or (g.state == "expired" and now < g.expires)):
             return False
         if i and not _contained(lineage[i-1],g):
             return False
