@@ -179,3 +179,55 @@ class AuthorityLifecycleTests(unittest.TestCase):
             result = transition(self.root,state,20,authorized=True)
             self.assertEqual(result,replace(self.root,state=state))
             self.assertEqual(self.root.state,"active")
+
+    def test_self_parent_record_rejected(self):
+        self.assertFalse(exercisable(replace(self.root,parent=self.root.grant_id),20))
+        self.assertIsNone(transition(replace(self.root,parent=self.root.grant_id),
+                                     "revoked",20,authorized=True))
+
+    def test_persistent_ancestor_cannot_be_expired(self):
+        root = replace(self.root,expires=None,state="expired")
+        self.assertFalse(self.permits((root,self.child),self.leaf,30,actor=uid(4)))
+
+    def test_premature_ancestor_expiry_denies(self):
+        root = replace(self.root,state="expired")
+        self.assertFalse(self.permits((root,self.child),self.leaf,30,actor=uid(4)))
+
+    def test_historical_child_before_parent_issuance(self):
+        child = replace(self.child,issued=9)
+        self.assertFalse(self.permits((self.root,child),self.leaf,30,actor=uid(4)))
+
+    def test_historical_child_at_parent_expiry(self):
+        root = replace(self.root,expires=20)
+        self.assertFalse(self.permits((root,self.child),self.leaf,30,actor=uid(4)))
+
+    def test_historical_child_outlives_parent(self):
+        child = replace(self.child,expires=101)
+        self.assertFalse(self.permits((self.root,child),self.leaf,30,actor=uid(4)))
+
+    def test_historical_depth_inflation(self):
+        child = replace(self.child,depth=self.root.depth)
+        self.assertFalse(self.permits((self.root,child),self.leaf,30,actor=uid(4)))
+
+    def test_historical_duplicate_grant_id(self):
+        child = replace(self.child,grant_id=self.root.grant_id)
+        leaf = replace(self.leaf,parent=child.grant_id)
+        self.assertFalse(self.permits((self.root,child),leaf,30,actor=uid(4)))
+
+    def test_historical_circular_recipient(self):
+        child = replace(self.child,recipient=self.root.issuer)
+        leaf = replace(self.leaf,issuer=self.root.issuer)
+        self.assertFalse(self.permits((self.root,child),leaf,30,actor=self.root.issuer))
+
+    def test_historical_issuer_mismatch(self):
+        child = replace(self.child,issuer=uid(99))
+        self.assertFalse(self.permits((self.root,child),self.leaf,30,actor=uid(4)))
+
+    def test_historical_foreign_station(self):
+        child = replace(self.child,station=uid(99))
+        leaf = replace(self.leaf,station=uid(99))
+        self.assertFalse(self.permits((self.root,child),leaf,30,actor=uid(4)))
+
+    def test_equal_issuance_timestamp_allowed(self):
+        child = replace(self.child,issued=self.root.issued)
+        self.assertTrue(self.permits((self.root,child),self.leaf,30,actor=uid(4)))
