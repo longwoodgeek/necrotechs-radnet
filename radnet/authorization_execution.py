@@ -50,6 +50,11 @@ def initialize_fixture(members):
                 members.db.execute(sql)
         _validate(members.db)
 
+def _commit(db):
+    """Internal commit seam for controlled failure qualification."""
+    db.commit()
+
+
 def execute(sessions, context, handle, operation, resource, value):
     """Fixed synthetic action. Caller must be trusted local dispatcher.
 
@@ -89,12 +94,14 @@ def execute(sessions, context, handle, operation, resource, value):
                 changed = db.execute("UPDATE aegis_values_v1 SET value=? WHERE resource_uuid=?", (value,resource))
                 if changed.rowcount != 1:
                     return Result("denied", operation)
-                db.execute("INSERT INTO aegis_audit_v1 VALUES(?,?,?,?,?,?,?)",
+                audit = db.execute("INSERT INTO aegis_audit_v1 VALUES(?,?,?,?,?,?,?)",
                     (operation,sessions.station,member,ACTION,resource,value,now()))
+                if audit.rowcount != 1:
+                    return Result("denied", operation)
                 if sessions._revalidate_locked(members,context,handle,captured) != member:
                     return Result("denied", operation)
                 attempted_commit = True
-                db.commit()
+                _commit(db)
                 return Result("committed", operation)
             finally:
                 if db.in_transaction:
