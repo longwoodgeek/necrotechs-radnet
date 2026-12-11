@@ -13,7 +13,7 @@ CASES = [
     ("M07 historical time reversal", P, "and child.issued >= parent.issued", "and True", T, "test_historical_child_before_parent_issuance"),
     ("M08 premature ancestor expiry", P, 'or (g.state == "expired" and now < g.expires)', "or False", T, "test_premature_ancestor_expiry_denies"),
     ("M09 self-parent record", P, " and g.parent != g.grant_id", "", T, "test_self_parent_record_rejected"),
-    ("M10 historical duplicate identity", P, "g.grant_id in ids or ", "", T, "test_historical_duplicate_grant_id"),
+    ("M10 historical duplicate identity", P, "g.grant_id in ids or ", "", T, "test_nonadjacent_duplicate_grant_id"),
     ("M11 historical circular ancestry", P, " or g.recipient in principals", "", T, "test_historical_circular_recipient"),
     ("M12 invalid ancestor accepted", P, 'or g.state in ("invalid","quarantined")', 'or g.state == "quarantined"', T, "test_suspect_or_invalid_ancestor_denies"),
     ("M13 expiry boundary", P, "now < grant.expires", "now <= grant.expires", T, "test_exact_expiry"),
