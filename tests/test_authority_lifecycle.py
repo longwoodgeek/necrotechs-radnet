@@ -231,3 +231,17 @@ class AuthorityLifecycleTests(unittest.TestCase):
     def test_equal_issuance_timestamp_allowed(self):
         child = replace(self.child,issued=self.root.issued)
         self.assertTrue(self.permits((self.root,child),self.leaf,30,actor=uid(4)))
+
+    def test_nonadjacent_duplicate_grant_id(self):
+        # A three-record ancestry permits repetition without self-parenting.
+        # Keep all other checks valid, including principal uniqueness.
+        root = replace(self.root,depth=3)
+        middle = replace(self.child,depth=2)
+        last = replace(self.leaf,depth=1)
+        request = replace(last,grant_id=uid(13),issuer=uid(5),
+                          recipient=uid(6),depth=0,issued=40,expires=70,
+                          parent=last.grant_id)
+        self.assertTrue(self.permits((root,middle,last),request,40,actor=uid(5)))
+        repeated = replace(last,grant_id=root.grant_id)
+        request = replace(request,parent=repeated.grant_id)
+        self.assertFalse(self.permits((root,middle,repeated),request,40,actor=uid(5)))
