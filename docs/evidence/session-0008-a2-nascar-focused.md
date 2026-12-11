@@ -9,3 +9,7 @@ Fourteen authored cases at tested revision cover competing revocation, denial, d
 Prior full regression 528; additional focused suites 24 storage, 13 session boundary, 24 execution and 14 NASCAR. Expected combined count 603; not yet run together. 103 new A2 focused cases including the original 28 evaluator cases. Original 24 execution tests must be rerun at current revision after audit rowcount change. Next: related execution regression, selected mutation qualification for new safeguards, then T4 full instrumented regression. Existing historical session mutation rerun 9/9 is separately recorded; no new mutant kills claimed here. No production activation, main merge or First Contact changes.
 
 Operator celebration: "We are doing better than Peppermint Patty at a True/False!" The Network Remembers. VROOM. HONK!
+
+## T2 execution regression supplement — December 11, 2026
+
+Operator screenshot shows Ran 24 tests in 20.985s; OK, grep -nE 'ResourceWarning|Exception ignored' /tmp/a2-execution-regression.log with no matches, HEAD be9c39548ce1335311afbd2dff858c4dddae8743 and empty git status --short. Prescribed instrumented invocation not visible. Original execution suite 24/24 at 20.885s; rerun 24/24 at 20.985s after required audit rowcount safeguard. No controlled benchmark claim. Next selected execution mutation qualification, then full regression expected 603. No operational changes. Screenshot not archived here.
