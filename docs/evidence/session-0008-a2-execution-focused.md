@@ -1,0 +1,11 @@
+# ARC 0008 — A2.13.3 atomic synthetic execution focused evidence
+
+2026-12-11 | TESTED (focused result and post-run checks observed) | TT-0 Uncertified
+
+Founding SysOp #0 supplied AWS Lightsail Debian terminal screenshot from ~/radnet-reconciliation-s005. Observed unittest summary: Ran 24 tests in 20.885s; OK. grep -nE 'ResourceWarning|Exception ignored' /tmp/a2-execution-focused.log returned no matches. Post-run git rev-parse HEAD returned exact expected 71efaa81c74f52979222b6729fca2dd66475c94b; git status --short returned no output. Invocation and individual test names not visible in screenshot; prescribed invocation was python3 -X tracemalloc=10 -W always::ResourceWarning -m unittest discover -s tests -p test_authorization_execution.py -v with pipefail and tee. Instrumentation not independently observed. Screenshot supplied in conversation, not archived here.
+
+Suite authored at tested revision contains 24 cases, including actual authenticated synthetic commit and attribution, default denial, member and resource isolation, applicable denial precedence, invalid session/account, retired resource, invalid input, duplicate operation UUID, injected audit insertion failure rollback, precommit expiry rollback, database open failure, schema damage, audit immutability and reopen persistence. All discovered tests reported passing in aggregate. No real operational privileges activated. Fixed synthetic test.resource.change action only, bounded integer value, same registry database change and audit, no external effects or automatic session renewal.
+
+Prior full regression 528, subsequent focused storage 24, session boundary 13, execution 24: expected combined 589, not yet run. Next proposed gate: T3 deterministic concurrency and failure qualification, including competing revocation, disconnect, expiry, duplicate operation IDs, transaction contention and uncertain commit reconciliation. Audit triggers are not protection against privileged database administrators. Crash durability, multiprocess admission, actual grant administration and cross-store journal coordination remain open. No production deployment, main merge, remote exposure or First Contact changes.
+
+The Network Remembers. NASCAR: VROOM! HONK!
