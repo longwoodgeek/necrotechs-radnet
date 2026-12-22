@@ -5,7 +5,7 @@ session acceptance, role expansion, bootstrap or protected operation.
 A returned fixture is not authority. Caller owns the transaction.
 """
 from .authorization_policy import Permission, PolicyFixture, _uuid, _action
-from .members import MemberError
+from .members import require_constraints, require_known_triggers, MemberError
 
 LIMIT = 256
 ACTION = "test.resource.change"
@@ -43,9 +43,8 @@ def _validate(members):
     db = members.db
     if not db.in_transaction:
         raise MemberError("Transaction required")
-    if (db.execute("PRAGMA foreign_keys").fetchone()[0] != 1
-            or db.execute("PRAGMA ignore_check_constraints").fetchone()[0] != 0):
-        raise MemberError("Constraint enforcement required")
+    require_constraints(db)
+    require_known_triggers(db, ("a2_resources_v1", "a2_permissions_v1"), DDL)
     row = db.execute("SELECT schema_version,station_uuid FROM registry_metadata WHERE singleton=1").fetchone()
     if not row or tuple(row) != (1, members.station_uuid) or not _uuid(members.station_uuid):
         raise MemberError("Registry mismatch")
@@ -89,7 +88,7 @@ def load_fixture(members, member):
         WHERE p.member_uuid=?""", (member,))
     for pid, owner, resource, action, effect, issuer, kind in rows:
         if (not _uuid(pid) or owner != station or not _uuid(resource)
-                or resource not in resources | retired or not _action(action)
+                or (resource not in resources and resource not in retired) or not _action(action)
                 or action != ACTION or effect not in ("allow","deny")
                 or not _uuid(issuer) or kind != "human"):
             raise MemberError("Malformed permission")

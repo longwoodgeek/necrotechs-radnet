@@ -167,11 +167,16 @@ class ExecutionTests(unittest.TestCase):
 
     def test_audit_failure_rolls_back(self):
         self.grant()
-        # Deliberate test-only fault injection outside canonical schema prefix.
-        with self.m.transaction():
-            self.m.db.execute("CREATE TRIGGER injected_failure BEFORE INSERT ON aegis_audit_v1 "
-                              "BEGIN SELECT RAISE(ABORT,'test audit failure'); END")
-        self.denied()
+        # Inject after schema checks to exercise the audit rollback itself.
+        from radnet import authorization_execution as execution
+        validate = execution._validate
+        def inject(db):
+            validate(db)
+            db.execute("CREATE TRIGGER injected_fault BEFORE INSERT ON aegis_audit_v1 "
+                       "BEGIN SELECT RAISE(ABORT,'test audit failure'); END")
+        with patch.object(execution, "_validate", side_effect=inject) as check:
+            self.denied()
+            check.assert_called_once()
 
     def test_expiry_after_mutation_rolls_back(self):
         self.grant()

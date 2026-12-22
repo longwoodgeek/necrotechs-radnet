@@ -1,5 +1,5 @@
 """A1.1 trusted-local security generation; not an authentication grant."""
-from .members import MemberError, SCHEMA, uid
+from .members import MemberError, SCHEMA, uid, require_known_triggers, require_constraints
 import sqlite3
 from functools import lru_cache
 
@@ -98,10 +98,14 @@ class SecurityGenerations:
             actual = self.db.execute("SELECT sql FROM sqlite_master WHERE name=?", (name,)).fetchone()
             if not actual or not actual[0] or _normalized(actual[0]) != _normalized(sql):
                 raise MemberError("Unrecognized authentication dependency schema")
-        if self.db.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
-            raise MemberError("Foreign key enforcement required")
-        if self.db.execute("PRAGMA ignore_check_constraints").fetchone()[0] != 0:
-            raise MemberError("Check constraint enforcement required")
+        from .recovery import DELETE_TRIGGER
+        known = dict(_dependency_ddl())
+        known.update(DDL)
+        known["recovery_credential_delete_v1"] = DELETE_TRIGGER
+        require_known_triggers(self.db, ("identities", "member_profiles", "login_reservations",
+            "registry_metadata", "credentials_v1", TABLE, "recovery_codes_v1",
+            "recovery_audit_v1", "recognitions"), known)
+        require_constraints(self.db)
         row = self.db.execute("SELECT schema_version,station_uuid FROM registry_metadata WHERE singleton=1").fetchone()
         if not row or tuple(row) != (1, self.members.station_uuid):
             raise MemberError("Registry schema or station mismatch")
@@ -132,7 +136,7 @@ class SecurityGenerations:
                     SELECT member_uuid,randomblob(32) FROM identities WHERE identity_type='human'""")
             self._validate()
 
-    def current(self, member):
+    def current(self, member, *, propagate_db_error=False):
         """Internal marker only; callers must separately verify eligibility and proof."""
         try:
             # One consistent read snapshot for schema and row validation.
@@ -149,5 +153,9 @@ class SecurityGenerations:
             finally:
                 if own:
                     self.db.rollback()
-        except (MemberError, sqlite3.Error, ValueError, TypeError):
+        except sqlite3.Error:
+            if propagate_db_error:
+                raise
+            return None
+        except (MemberError, ValueError, TypeError):
             return None
