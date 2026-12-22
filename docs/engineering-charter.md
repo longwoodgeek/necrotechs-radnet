@@ -11,6 +11,9 @@
 - **Human responsibility:** AI can assist research, documentation and code, but field operations, safety, licensing, attribution and releases require human verification.
 - **Open and repairable:** Accessibility, interoperability, limited budgets and long-term maintenance are core design constraints.
 - **No unauthorized control:** Remote management and emergency activation require explicit authorization, auditability, scoped roles and safe defaults.
+- **A module should inherit the protections of its host and justify every additional privilege it requires.**
+
+  *Before building the treasure room, make sure the damn locks work.*
 
 ## AI collaboration disclosure
 
