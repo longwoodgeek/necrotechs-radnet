@@ -1,11 +1,13 @@
 """Read-only Captain's Log projections for the loopback Doorbell."""
-from .captains_log import CaptainsLog, LogError
+from .captains_log import CaptainsLog, LogError, LogReadLimit
 from .terminal import safe_text
 
 
 def entries(db_path, number=1):
     try:
         records = CaptainsLog(db_path, remote=True).browse(number)
+    except LogReadLimit as exc:
+        return "CAPTAIN'S LOG\n" + str(exc), []
     except LogError:
         return "CAPTAIN'S LOG\nJournal unavailable or invalid.", []
     lines = ["CAPTAIN'S LOG // LOCAL ARCHIVE",
@@ -49,6 +51,8 @@ def detail(record):
 def revisions(db_path, entry_id, number=1):
     try:
         records = CaptainsLog(db_path, remote=True).history(entry_id, number)
+    except LogReadLimit as exc:
+        return "REVISION HISTORY\n" + str(exc), []
     except LogError:
         return "REVISION HISTORY\nJournal unavailable or invalid.", []
     lines = ["CAPTAIN'S LOG // REVISION HISTORY", "ORIGINALS RETAINED", f"PAGE {number}", ""]

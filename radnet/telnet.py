@@ -293,7 +293,17 @@ class TelnetSession:
                     raise Disconnected("Invalid input encoding") from exc
             if b in (8, 127):
                 if line:
-                    line.pop()
+                    # Remove one complete UTF-8 code point. Malformed input
+                    # still faces strict decoding when the line is submitted.
+                    start = len(line) - 1
+                    if self.encoding == "utf-8":
+                        while start and len(line) - start < 4 and line[start] & 0xc0 == 0x80:
+                            start -= 1
+                        try:
+                            line[start:].decode("utf-8")
+                        except UnicodeDecodeError:
+                            start = len(line) - 1
+                    del line[start:]
                     if self._echo:
                         self.send_raw(b"\b \b")
                 continue
