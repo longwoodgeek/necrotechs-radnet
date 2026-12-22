@@ -1,7 +1,7 @@
 """A2.13.3 disposable synthetic execution only; no operational authority."""
 import sqlite3
 from dataclasses import dataclass
-from .members import Members, MemberError, now
+from .members import Members, MemberError, now, require_known_triggers
 from .sessions import Sessions
 from .authorization_policy import Context, evaluate, _uuid
 from .authorization_storage import ACTION, load_fixture, initialize_fixture as init_policy
@@ -38,6 +38,7 @@ def _objects(db):
         "SELECT name,sql FROM sqlite_master WHERE name GLOB 'aegis_*'"))
 
 def _validate(db):
+    require_known_triggers(db, ("aegis_values_v1", "aegis_audit_v1"), DDL)
     if _objects(db) != DDL:
         raise MemberError("Unrecognized execution fixture schema")
 

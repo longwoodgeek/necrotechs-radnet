@@ -4,10 +4,14 @@ import re
 import secrets
 import sqlite3
 
-from .credentials import Credentials, derive
+from .credentials import Credentials, derive, valid_verification_record
 from .members import MemberError, now
 
 BATCH_SIZE = 8
+DELETE_TRIGGER = """CREATE TRIGGER recovery_credential_delete_v1
+                AFTER DELETE ON credentials_v1 BEGIN
+                DELETE FROM recovery_codes_v1 WHERE member_uuid=OLD.member_uuid;
+                END"""
 
 
 def code_digest(code):
@@ -36,21 +40,11 @@ class Recovery:
                 member_uuid TEXT NOT NULL REFERENCES identities(member_uuid),
                 action TEXT NOT NULL CHECK(action IN ('issued','recovered')),
                 occurred_at TEXT NOT NULL)""")
-            self.db.execute("""CREATE TRIGGER IF NOT EXISTS recovery_credential_delete_v1
-                AFTER DELETE ON credentials_v1 BEGIN
-                DELETE FROM recovery_codes_v1 WHERE member_uuid=OLD.member_uuid;
-                END""")
+            self.db.execute(DELETE_TRIGGER.replace("CREATE TRIGGER ", "CREATE TRIGGER IF NOT EXISTS ", 1))
 
     def _record(self, member):
         row = self.credentials._verification_record(member)
-        if row is None:
-            return None
-        algorithm, salt, digest, created = tuple(row)
-        if (algorithm != "scrypt-v1" or type(salt) is not bytes or len(salt) != 32
-                or type(digest) is not bytes or len(digest) != 32
-                or not isinstance(created, str) or not created):
-            return None
-        return tuple(row)
+        return tuple(row) if valid_verification_record(row) else None
 
     def _has_code(self, member, digest):
         return self.db.execute(

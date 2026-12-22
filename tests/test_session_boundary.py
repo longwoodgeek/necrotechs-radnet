@@ -42,6 +42,10 @@ class SessionBoundaryTests(unittest.TestCase):
     def test_current_session(self):
         self.assertEqual(self.check(),self.member)
 
+    def test_unexpected_attachment_denied(self):
+        self.m.db.execute("ATTACH DATABASE ':memory:' AS extra")
+        self.assertIsNone(self.check())
+
     def test_wrong_connection(self):
         self.assertIsNone(self.check(context=self.s.connection()))
 

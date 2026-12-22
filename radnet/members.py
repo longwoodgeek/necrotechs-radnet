@@ -41,6 +41,25 @@ CREATE TRIGGER no_system_login BEFORE INSERT ON member_profiles WHEN NEW.login_n
 CREATE TRIGGER no_system_login_update BEFORE UPDATE ON member_profiles WHEN NEW.login_name IS NOT NULL AND (SELECT identity_type FROM identities WHERE member_uuid=NEW.member_uuid)='system' BEGIN SELECT RAISE(ABORT,'System login prohibited'); END;
 '''
 
+def require_known_triggers(db, tables, definitions):
+    """Check by target, including connection-local triggers on main tables."""
+    placeholders = ",".join("?" for _ in tables)
+    for catalog in ("sqlite_master", "sqlite_temp_master"):
+        rows = db.execute(
+            f"SELECT name,sql FROM {catalog} WHERE type='trigger' "
+            f"AND tbl_name COLLATE NOCASE IN ({placeholders})", tuple(tables))
+        for name, sql in rows:
+            if catalog == "sqlite_temp_master" or not sql or definitions.get(name) != sql:
+                raise MemberError("Unexpected trigger on protected table")
+
+
+def require_constraints(db):
+    for pragma, expected in (("foreign_keys", 1), ("ignore_check_constraints", 0)):
+        row = db.execute("PRAGMA " + pragma).fetchone()
+        if row is None or row[0] != expected:
+            raise MemberError("Constraint enforcement required")
+
+
 class Members:
     @classmethod
     def initialize(cls, path, station_uuid):
@@ -57,16 +76,19 @@ class Members:
             db.close()
         return cls(path,station_uuid)
 
-    def __init__(self,path,station_uuid):
+    def __init__(self,path,station_uuid, *, readonly=False):
         self.station_uuid=uid(station_uuid)
-        self.db=sqlite3.connect(Path(path).resolve().as_uri()+'?mode=rw',uri=True,timeout=10)
+        mode = 'ro' if readonly else 'rw'
+        self.db=sqlite3.connect(Path(path).resolve().as_uri()+'?mode='+mode,
+                                uri=True,timeout=0.25 if readonly else 10)
         self.db.row_factory=sqlite3.Row
         try:
             self.db.execute('PRAGMA foreign_keys=ON')
             row=self.db.execute('SELECT * FROM registry_metadata WHERE singleton=1').fetchone()
             if not row or row['schema_version']!=1 or row['station_uuid']!=station_uuid:
                 raise MemberError('Registry schema or station mismatch')
-            self.db.execute('PRAGMA journal_mode=WAL')
+            if not readonly:
+                self.db.execute('PRAGMA journal_mode=WAL')
         except BaseException:
             self.db.close()
             raise

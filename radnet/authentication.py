@@ -23,9 +23,9 @@ class Authentication:
         self.credentials = Credentials(members)
         self.generations = SecurityGenerations(members)
 
-    def _snapshot(self, member):
+    def _snapshot(self, member, *, propagate_db_error=False):
         # Caller owns a consistent read or write transaction.
-        generation = self.generations.current(member)
+        generation = self.generations.current(member, propagate_db_error=propagate_db_error)
         row = self.credentials._verification_record(member)
         if generation is None or not valid_verification_record(row):
             return None

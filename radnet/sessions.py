@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 import math
 import os
 from pathlib import Path
+from contextlib import closing
 import secrets
 import sqlite3
 import threading
@@ -101,13 +102,12 @@ class Sessions:
                 + sum(p[0] == member for p in self._pending.values()) < self.per_member)
 
     def _generation(self, member):
-        m = Members(self.path, self.station)
-        try:
-            with m.transaction():
-                snapshot = Authentication(m)._snapshot(member)
+        # Only standalone validation uses a read snapshot. Admission and
+        # protected actions still recheck under their write transaction.
+        with closing(Members(self.path, self.station, readonly=True)) as m:
+            m.db.execute("BEGIN")
+            snapshot = Authentication(m)._snapshot(member, propagate_db_error=True)
             return snapshot[0] if snapshot is not None else None
-        finally:
-            m.close()
 
     def login(self, context, member, password):
         """Authenticate directly; never consume a caller-provided proof."""
@@ -174,7 +174,15 @@ class Sessions:
                 session = self._sessions.get(handle)
                 if session is None or session.context is not context:
                     return None
-            generation = self._generation(session.member)
+            try:
+                generation = self._generation(session.member)
+            except sqlite3.OperationalError as error:
+                # Extended result codes carry the primary code in the low byte.
+                # Deny without idle renewal. Next use must read fresh state.
+                if (getattr(error, "sqlite_errorcode", -1) & 255) in (
+                        sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                    return None
+                raise
             with self._lock:
                 if not self._context(context):
                     return None
@@ -229,8 +237,12 @@ class Sessions:
                 or type(captured) is not _Session or type(handle) is not bytes
                 or len(handle) != 32 or not self._context(context)):
             return None
-        # Bind to the exact registry file, not just its claimed station UUID.
-        filename = members.db.execute("PRAGMA database_list").fetchone()[2]
+        # Check the main path and reject attachments. This cannot prove
+        # open-file identity across a live replacement. Freeze before restore.
+        databases = {row[1]: row[2] for row in members.db.execute("PRAGMA database_list")}
+        if databases.keys() - {"main", "temp"}:
+            return None
+        filename = databases.get("main")
         if not filename or Path(filename).resolve() != self.path:
             return None
         self._expire(self._time())
@@ -269,7 +281,10 @@ class Sessions:
             return True
 
     def prune(self):
-        """Revalidate bounded session snapshot without holding lock across DB."""
+        """Revalidate without holding the lock across DB reads.
+
+        A clock fault clears the registry and raises ValueError to the scheduler.
+        """
         with self._lock:
             if not self._live():
                 return
