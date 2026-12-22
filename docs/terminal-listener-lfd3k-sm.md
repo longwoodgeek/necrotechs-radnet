@@ -9,7 +9,7 @@ Status: **experimental, opt-in.** Proposed in issue #7. Validation status is at 
 ## What a remote session can and cannot do
 
 - Menus only. No command reaches an OS shell, and no file path is ever taken from a caller.
-- **Read-only by default.** Board posts, replies, new boards, Captain's Log entries and corrections need `--allow-posting` on the listener.
+- **Remote sessions are read-only.** Make board and log changes at the local terminal.
 - **Captain's Log export is always disabled** for remote sessions (it writes a file at a typed path).
 - No accounts, no authentication. Author labels stay unverified, as on the local console.
 - Station Status says `Transport: TCP/TELNET SESSION (this connection only; no federation)` for a remote session. The local console still says `Transport: NOT CONNECTED`.
@@ -20,7 +20,7 @@ Status: **experimental, opt-in.** Proposed in issue #7. Validation status is at 
 |---|---|---|
 | `--bind` | `127.0.0.1` | Listen address. Anything other than loopback prints a warning: anyone who can reach it can read the journal. |
 | `--port` | `2323` | TCP port. |
-| `--allow-posting` | off | Let remote sessions write to the journal. |
+| `--allow-posting` | rejected | Historical option. The listener refuses to start with this flag. |
 | `--encoding` | `utf-8` | `cp437` for BBS terminals such as SyncTERM, or `ascii`. Characters that do not fit are sent as `?`. |
 | `--idle-timeout` | `300` | Seconds without input before a session is closed (5 to 86400). |
 | `--max-sessions` | `4` | Concurrent sessions (1 to 32). Extra callers get `all lines busy` and are closed. |
