@@ -129,8 +129,22 @@ def export_bundle(db_path, out_path, station_path=None):
              for r in [header, *records]]
     payload = ("\n".join(lines) + "\n").encode("utf-8")
     fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "wb") as stream:
-        stream.write(payload)
+    # Preserve exclusive creation on removable media without hard links.
+    created = None
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            created = os.fstat(stream.fileno())
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except OSError:
+        # Clean up only our failed export in the operator-owned directory.
+        try:
+            if created is not None and os.path.samestat(created, os.lstat(out_path)):
+                os.unlink(out_path)
+        except OSError:
+            pass
+        raise
     return {"boards": sum(r["type"] == "board" for r in records),
             "posts": sum(r["type"] == "post" for r in records)}
 
