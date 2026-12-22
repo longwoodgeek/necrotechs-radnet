@@ -31,7 +31,7 @@ Authentication is not authorization. Remote credential entry over plaintext Teln
 
 ## Development and contribution
 
-Use a clean, isolated checkout and disposable test databases. From the repository root, with a compatible Python 3 environment, the existing regression suite can be run with:
+Use a clean, isolated checkout and disposable test databases. From the repository root, with an up-to-date Python 3.11 or newer (CI targets 3.11 and 3.14), the existing regression suite can be run with:
 
 ```sh
 python3 -m unittest discover -s tests -v
