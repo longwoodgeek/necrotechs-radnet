@@ -1,6 +1,6 @@
 # Discussions to Have
 
-> **Status: ACTIVE — D-01.1 through D-01.3 ratified, remaining questions open · TT-0 Uncertified.**
+> **Status: ACTIVE — D-01.1 through D-01.3 ratified, D-01.4 Option C selected, remaining questions open · TT-0 Uncertified.**
 > Baseline snapshot: `main` (`94bd9f9`, including PRs #11 and #12), `feature/authenticated-sessions` (`e475442`), and open Operation Bedrock PRs #13–#15 (December 23, 2026).
 >
 > Nothing in this document authorizes implementation, production deployment, remote authentication, or policy changes. Each topic stays `OPEN` until explicitly decided and recorded through ARC / R&I by the Founding SysOp.
@@ -37,7 +37,9 @@ This is a structured backlog of open design, governance, hardware, and operation
 
 **D-01.2 · RATIFIED · December 23, 2026** — [Option C and self-documenting archives](arc/d-01-2-storage-and-archives.md).
 
-**D-01.3 · RATIFIED · December 23, 2026** — [Layered verification, continuity and tiered repair](arc/d-01-3-continuity-and-repair.md). D-01 remains open for implementation choices and bridge batching.
+**D-01.3 · RATIFIED · December 23, 2026** — [Layered verification, continuity and tiered repair](arc/d-01-3-continuity-and-repair.md).
+
+**D-01.4 · OPTION C SELECTED · December 23, 2026** — [Partial bridge imports and Bubble Pop](arc/d-01-4-bridge-imports.md). Batch and checkpoint mechanics remain open.
 
 ### D-01 — Scaling beyond the 4,096-row remote ceiling and per-append full scans
 - **Context:** PR #11 ratified *"A system must survive its own success."* On `main`, `EventStore.append()` runs `damaged_events()` across every row in `events` on each write ($O(N^2)$ during `radnet bridge import`), and `sqlite_read.py` caps remote reads at `MAX_REMOTE_ROWS = 4096`. In synthetic testing, remote status hit the budget at 4,089 events and remote Captain's Log hit it at 4,097. PR #14 makes incomplete remote inspection truthful without claiming damage, but explicitly notes it does not remove the ceiling or batch bridge imports.
@@ -125,6 +127,7 @@ This is a structured backlog of open design, governance, hardware, and operation
 - **Decision needed:** Which confidential transport is the first qualified target for Founding Member Alpha, and does LFD3K-SM stay read-only until an encrypted radio link layer exists?
 
 ### D-11 — Closing Operation First Contact and defining Bridge v2
+- **Related decision:** [D-01.4](arc/d-01-4-bridge-imports.md) distinguishes local import evidence from intended-recipient acceptance under Bubble Pop (§08.01).
 - **Context:** Rev. J. Money independently attested live RadNet integration on AXiS/3K, while specific peer import counters, reply-parent preservation, duplicate/echo prevention, and reimport persistence remain open. `radnet-bridge v1` is intentionally unsigned JSONL with unverified authors/origins and no deletion propagation.
 - **Why it matters:** Establishes what "done" means for v1 interoperability before designing signed or scheduled multi-station exchange.
 - **Decision needed:** What minimal evidence checklist formally closes First Contact, and what belongs in Bridge v2 (signed bundles, selective board export, atomic file publication, scheduled sync)?
