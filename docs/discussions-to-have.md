@@ -7,7 +7,7 @@
 
 ## How to use this document
 
-This is a structured backlog of open design, governance, hardware, and operational decisions facing RadNet. Pick any item by ID (`D-01` through `D-15`) when ready to work through it, record the decision in the appropriate ARC document, and update its status here.
+This is a structured backlog of open design, governance, hardware, and operational decisions facing RadNet. Pick any item by ID (`D-01` through `D-16`) when ready to work through it, record the decision in the appropriate ARC document, and update its status here.
 
 ## Quick index
 
@@ -28,6 +28,7 @@ This is a structured backlog of open design, governance, hardware, and operation
 | D-13 | Module privilege model, YAML MAS & deferred File Repository | Modules / A2.10 | Medium — Before new modules | PR #12, A2.10, A2.10.1 |
 | D-14 | Multi-platform hardware qualification matrix, packaging & doc index | Qualification / DX | Medium — T5 readiness | PR #13, `docs/engineering-charter.md`, `README.md` |
 | D-15 | Merging `feature/authenticated-sessions` & Alpha readiness gate | Release / Branching | Medium — Branch convergence | PRs #13–#15, `feature/authenticated-sessions` |
+| D-16 | SentinelLink Format Book: compact wire format, dictionaries & decodability | Protocol / LoRa | Medium — Before wire/interpreter implementation | Dec 7 design notes, Bubble POP (`docs/git-r-done`), `NecroTechs-Protocols` |
 
 ---
 
@@ -130,7 +131,7 @@ This is a structured backlog of open design, governance, hardware, and operation
 
 ---
 
-## 4. Modules, Hardware, Packaging & Release Convergence
+## 4. Modules, Protocols, Hardware & Release Convergence
 
 ### D-13 — Module privilege model, YAML MAS, and the deferred File Repository
 - **Context:** PR #12 ratified *"A module should inherit the protections of its host and justify every additional privilege it requires — Before building the treasure room, make sure the damn locks work."* The File Repository stays deferred pending this model, and A2.10.1 ratifies human-readable YAML Machine Account Specifications (MAS) while RadNet's core remains zero-dependency Python stdlib.
@@ -149,3 +150,13 @@ This is a structured backlog of open design, governance, hardware, and operation
 - **Context:** `main` (`94bd9f9`) and `feature/authenticated-sessions` (`e475442`) plus open Operation Bedrock PRs #13–#15 are moving in parallel across two base branches.
 - **Why it matters:** Long-lived branch divergence increases merge-reconciliation cost (as seen in Operation Phoenix).
 - **Decision needed:** Define the exact gate for merging `feature/authenticated-sessions` into `main` (e.g., PRs #13–#15 resolved, full instrumented T4 regression + resource audit clean, mutation audits rerun) and write down the concrete exit criteria that move RadNet from **TT-0 Uncertified** to a **Trusted-Local Founding Member Alpha**.
+
+### D-16 — SentinelLink Format Book: compact wire format, dictionary lifecycle, and independent decodability
+- **Context:** Recovered December 7 design notes outline the **SentinelLink Format Book** (*"Transmit meaning, not unnecessary bytes"*): a hybrid compact packet architecture combining semantic opcodes, compact binary serialization, eight versioned specialized dictionaries (`Core`, `Emergency`, `Network`, `Telemetry`, `Journal`, `Preservation`, `Organization`, `Convention`), delta encoding, bit packing, optional conventional compression, and declarative presentation tokens. Target implementations include a Python reference interpreter and embedded C/C++ decoders, with opaque relay forwarding, deterministic human-readable disassembly, archival dictionary preservation, strict resource limits, canonical encoding, and strict separation between interpretation and execution.
+- **Why it matters:** Live LoRa links (~3 Kb/s, tight RF MTUs) reward compact semantic encoding, especially for menus, telemetry, EmComm updates, and Bubble POP receipts (`BPT-001`–`BPT-010`). However, binary compactness can easily break embedded portability, backward compatibility, or 30-year archival readability if wire rules, dictionary governance, and resource caps are not settled upfront.
+- **Key design questions / trade-offs:**
+  1. **Fixed outer relay envelope vs. inner payload:** Keep routing, Bubble/transfer IDs, EMCOMM priority, dictionary version tags, and payload length in an uncompressed, unencrypted outer header so relays never invoke the interpreter or touch end-to-end encrypted payloads.
+  2. **Embedded C/C++ constraints:** Single-pass, zero-`malloc`, length-prefixed decoding; Flash/`const` subset dictionary profiles for MCUs; scaled fixed-point integers over IEEE-754 floats; bit packing localized to fixed-layout opcodes; explicit baseline references for deltas (never implicit "previous packet"); low-RAM opt-in block compression (e.g., heatshrink / LZ4 block) with hard expanded-size and ratio caps.
+  3. **Backward compatibility & namespaces:** Append-only immutable IDs per dictionary edition; 1-bit `must-understand` vs. `safe-to-skip` criticality flag on extensions (failing closed on unknown critical `Emergency` fields); separate `(namespace_id, version)` scoping for fast-churning `Organization` and `Convention` dictionaries; lazy capability announcement in beacons with cold-start fallback to `Core v1 + Emergency v1`.
+  4. **Long-term independent decodability:** Pin every dictionary table as canonical text/JSON/Markdown with SHA-256 digests ("Rosetta Stone" snapshots bundled with archival exports alongside raw wire bytes or disassembly); keep declarative presentation tokens layered cleanly outside semantic data; publish a shared language-agnostic Golden Test Vector corpus (`wire hex ↔ canonical JSON ↔ canonical disassembly`, plus malformed/adversarial reject vectors) so Python, C/C++, and future independent decoders prove bit-for-bit equivalence.
+- **Decision needed:** Freeze the fixed outer relay envelope, `Core v1` primitive set, criticality/canonicalization rules, dictionary versioning/namespace policy, and initial Golden Corpus before assigning concrete opcode numbers or starting interpreter implementation.
