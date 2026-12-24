@@ -34,4 +34,4 @@ Give an independent reader only the archive and general-purpose offline tools. A
 
 ## Remaining work
 
-[Discussion D-01](../discussions-to-have.md) continues with verification checkpoints, legacy migration and bridge batching. Exact export formats, tooling and qualification remain open. This decision records requirements only. It performs no migration and authorizes no publication.
+[Discussion D-01](../discussions-to-have.md) continues with legacy migration and bridge batching. [D-01.3](d-01-3-continuity-and-repair.md) defines verification and continuity policy. Exact export formats, tooling and qualification remain open. This decision records requirements only. It performs no migration and authorizes no publication.
