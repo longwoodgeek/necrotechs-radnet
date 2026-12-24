@@ -1,6 +1,6 @@
 # Discussions to Have
 
-> **Status: OPEN — Working agenda, not ratified decisions · TT-0 Uncertified.**
+> **Status: ACTIVE — D-01.1 ratified, remaining questions open · TT-0 Uncertified.**
 > Baseline snapshot: `main` (`94bd9f9`, including PRs #11 and #12), `feature/authenticated-sessions` (`e475442`), and open Operation Bedrock PRs #13–#15 (December 23, 2026).
 >
 > Nothing in this document authorizes implementation, production deployment, remote authentication, or policy changes. Each topic stays `OPEN` until explicitly decided and recorded through ARC / R&I by the Founding SysOp.
@@ -32,6 +32,8 @@ This is a structured backlog of open design, governance, hardware, and operation
 ---
 
 ## 1. Foundations & Scaling (Operation Bedrock)
+
+**D-01.1 · RATIFIED · December 23, 2026** — [Journal reconstruction and recovery maxims](arc/d-01-1-journal-reconstruction.md). D-01 remains open. Next is D-01.2 on the storage and rebuilding of operational tables.
 
 ### D-01 — Scaling beyond the 4,096-row remote ceiling and per-append full scans
 - **Context:** PR #11 ratified *"A system must survive its own success."* On `main`, `EventStore.append()` runs `damaged_events()` across every row in `events` on each write ($O(N^2)$ during `radnet bridge import`), and `sqlite_read.py` caps remote reads at `MAX_REMOTE_ROWS = 4096`. In synthetic testing, remote status hit the budget at 4,089 events and remote Captain's Log hit it at 4,097. PR #14 makes incomplete remote inspection truthful without claiming damage, but explicitly notes it does not remove the ceiling or batch bridge imports.
