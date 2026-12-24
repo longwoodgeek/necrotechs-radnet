@@ -1,6 +1,6 @@
 # Discussions to Have
 
-> **Status: ACTIVE — D-01.1 ratified, remaining questions open · TT-0 Uncertified.**
+> **Status: ACTIVE — D-01.1 and D-01.2 ratified, remaining questions open · TT-0 Uncertified.**
 > Baseline snapshot: `main` (`94bd9f9`, including PRs #11 and #12), `feature/authenticated-sessions` (`e475442`), and open Operation Bedrock PRs #13–#15 (December 23, 2026).
 >
 > Nothing in this document authorizes implementation, production deployment, remote authentication, or policy changes. Each topic stays `OPEN` until explicitly decided and recorded through ARC / R&I by the Founding SysOp.
@@ -33,7 +33,9 @@ This is a structured backlog of open design, governance, hardware, and operation
 
 ## 1. Foundations & Scaling (Operation Bedrock)
 
-**D-01.1 · RATIFIED · December 23, 2026** — [Journal reconstruction and recovery maxims](arc/d-01-1-journal-reconstruction.md). D-01 remains open. Next is D-01.2 on the storage and rebuilding of operational tables.
+**D-01.1 · RATIFIED · December 23, 2026** — [Journal reconstruction and recovery maxims](arc/d-01-1-journal-reconstruction.md).
+
+**D-01.2 · RATIFIED · December 23, 2026** — [Option C and self-documenting archives](arc/d-01-2-storage-and-archives.md). D-01 remains open. Next is D-01.3 on verification checkpoints.
 
 ### D-01 — Scaling beyond the 4,096-row remote ceiling and per-append full scans
 - **Context:** PR #11 ratified *"A system must survive its own success."* On `main`, `EventStore.append()` runs `damaged_events()` across every row in `events` on each write ($O(N^2)$ during `radnet bridge import`), and `sqlite_read.py` caps remote reads at `MAX_REMOTE_ROWS = 4096`. In synthetic testing, remote status hit the budget at 4,089 events and remote Captain's Log hit it at 4,097. PR #14 makes incomplete remote inspection truthful without claiming damage, but explicitly notes it does not remove the ceiling or batch bridge imports.
@@ -42,7 +44,7 @@ This is a structured backlog of open design, governance, hardware, and operation
   1. **Materialized SQLite projection tables** (boards, latest log revisions, verified-up-to-seq checkpoint) updated inside the same write transaction as `events`. Fast bounded reads, explicit freshness, zero extra files; adds schema and projection-mismatch verification rules.
   2. **Indexed metadata columns on `events`** (e.g., `kind`, `board_id`, `entry_id`) while keeping canonical envelope hashing. Simpler than separate projections, but alters the legacy `events` schema (`require_journal_schema` migration required).
   3. **Batched bridge import transactions** with one integrity check per batch instead of per record. Cuts import from $O(N^2)$ to $O(N)$ while preserving all-or-nothing or checkpointed imports.
-- **Decision needed:** Which projection/indexing model preserves legacy journal compatibility best, what constitutes an acceptable integrity checkpoint on append vs. periodic full verify, and should bridge imports remain per-record or become batched?
+- **Decision needed:** How should we migrate legacy journals to the hybrid architecture, what constitutes an acceptable integrity checkpoint on append vs. periodic full verify, and should bridge imports remain per-record or become batched?
 
 ### D-02 — Consolidating the three terminal / remote surfaces
 - **Context:** RadNet currently carries three separate remote/terminal navigation implementations: `terminal.py` + `telnet.py`, `doorbell.py` (one-shot loopback), and `interactive_doorbell.py` (multi-selection loopback with `remote_boards.py` and `remote_log.py`). PR #14 fixes CRLF and UTF-8 backspace edge cases across them, but maintaining three parallel menu/rendering stacks triples future work when authenticated sessions and authorization land.
