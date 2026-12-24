@@ -26,4 +26,4 @@ An operator may choose a skilled helper. The original developer’s availability
 
 ## Still open
 
-Storage and archival requirements are ratified in [D-01.2](d-01-2-storage-and-archives.md). [Discussion D-01](../discussions-to-have.md) remains active. Checkpoints, verification cadence and import batching remain open. RadNet Reclamation is a proposed standalone utility. No recovery implementation or passing qualification is claimed.
+Storage and archival requirements are ratified in [D-01.2](d-01-2-storage-and-archives.md). [Discussion D-01](../discussions-to-have.md) remains active. See [D-01.3](d-01-3-continuity-and-repair.md) for verification and continuity policy. Exact checkpoint mechanics, scheduling and import batching remain open. RadNet Reclamation is a proposed standalone utility. No recovery implementation or passing qualification is claimed.
