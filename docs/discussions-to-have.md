@@ -9,6 +9,8 @@
 
 This is a structured backlog of open design, governance, hardware, and operational decisions facing RadNet. Pick any item by ID (`D-01` through `D-16`) when ready to work through it, record the decision in the appropriate ARC document, and update its status here.
 
+For door games, *Worlds Beyond*, and wandering Goose `-1` design topics, see the companion backlog in [`docs/game-discussions-to-have.md`](game-discussions-to-have.md) (`G-01`–`G-10`).
+
 ## Quick index
 
 | ID | Topic | Area | Gate / Urgency | Related refs |
