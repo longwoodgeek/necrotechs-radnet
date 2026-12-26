@@ -4,6 +4,7 @@ Distinct from the known-good one-request doorbell. Never expose publicly.
 """
 import argparse
 import socket
+import sys
 
 from .doorbell import HOST, MAX_LINE
 from .session_guard import SessionGuard
@@ -39,7 +40,11 @@ def send_text(conn, message, width=None, *, guard=None):
         guard.sendall(conn, payload)
 
 
-def read_selection(conn, *, guard=None):
+class _LineState:
+    after_cr = False
+
+
+def read_selection(conn, *, guard=None, state=None):
     """Return (selection, reason). One line, bounded, EOF-aware."""
     receive = conn.recv if guard is None else lambda size: guard.recv(conn, size)
     data = bytearray()
@@ -47,6 +52,11 @@ def read_selection(conn, *, guard=None):
         char = receive(1)
         if not char:
             return None, "eof"
+        if state is not None:
+            skip = state.after_cr and char == b"\n"
+            state.after_cr = char == b"\r"
+            if skip:
+                continue
         if char in (b"\r", b"\n"):
             break
         data.extend(char)
@@ -78,6 +88,7 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT, 
 
     def send(message):
         send_text(conn, message, width, guard=guard)
+    state = _LineState()
     screen = "main"
     boards = []
     posts = []
@@ -91,7 +102,7 @@ def handle_session(conn, db_path, width=None, idle_timeout=INTERACTIVE_TIMEOUT, 
     try:
         send(WELCOME + "\n> ")
         for _ in range(MAX_SELECTIONS):
-            choice, error = read_selection(conn, guard=guard)
+            choice, error = read_selection(conn, guard=guard, state=state)
             guard.remaining()
             if error == "eof":
                 return
@@ -263,7 +274,8 @@ def serve(db_path, port=0, ready=None, stop=None, width=None, idle_timeout=INTER
         raise ValueError("Invalid port")
     SessionGuard(idle_timeout, lifetime)  # validate before binding
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
-        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if sys.platform != "win32":
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         listener.bind((HOST, port))
         listener.listen(1)
         listener.settimeout(0.25)

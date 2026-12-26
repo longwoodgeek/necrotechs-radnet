@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import os
 from .core import EventStore, event_id, JournalError, JournalDegraded
-from .sqlite_read import read_connection
+from .sqlite_read import ReadBudgetExceeded, read_connection
 
 
 class LogError(ValueError):
@@ -20,6 +20,9 @@ def text(value, name, limit):
     except ValueError as exc:
         raise LogError(str(exc)) from exc
 
+
+class LogReadLimit(LogError):
+    """Remote inspection reached a resource limit."""
 
 
 def identifier(value):
@@ -92,6 +95,8 @@ class CaptainsLog:
             try:
                 with read_connection(self.path, remote=self.remote) as reader:
                     return self._snapshot(reader)
+            except ReadBudgetExceeded as exc:
+                raise LogReadLimit('Journal unavailable. Remote read limit reached. Integrity unverified.') from exc
             except (sqlite3.Error, OSError) as exc:
                 raise LogError('Journal unavailable') from exc
         records, chains = [], {}
@@ -128,11 +133,8 @@ class CaptainsLog:
             store = EventStore(self.path)
             # Serialize validation and append, including local receipt sequence allocation.
             store.db.execute('BEGIN IMMEDIATE')
-            records = self._snapshot(store.db)
-            if entry_id is not None:
-                history = [r for r in records if r['entry_id'] == entry_id]
-                if not history or history[-1]['id'] != previous:
-                    raise LogError('Entry missing or revision changed; reload history before correcting')
+            # EventStore.append builds the chain heads while verifying every
+            # event and validates the proposed correction against those heads.
             data['receipt'] = {'time': datetime.now(timezone.utc).isoformat(),
                                'source': 'local_system_clock_unverified', 'uncertainty': 'unknown'}
             eid = store.append('log.correct' if entry_id else 'log.create', author,
@@ -141,6 +143,8 @@ class CaptainsLog:
             return eid
         except JournalError as exc:
             raise LogError(str(exc)) from exc
+        except ValueError as exc:
+            raise LogError("Invalid entry or revision changed. Reload history before correcting.") from exc
         except (sqlite3.Error, OSError) as exc:
             raise LogError('Journal write unavailable') from exc
         finally:

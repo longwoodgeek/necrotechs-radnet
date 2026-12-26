@@ -8,6 +8,10 @@ from pathlib import Path
 import sqlite3
 from time import monotonic
 
+class ReadBudgetExceeded(sqlite3.OperationalError):
+    """A partial inspection cannot establish journal health."""
+
+
 QUERY_SECONDS = 2.0
 LOCK_SECONDS = 0.250
 PROGRESS_STEPS = 1000
@@ -39,13 +43,16 @@ handler. No persistent PRAGMAs, migrations, journal-mode changes or writes.
         result_bytes += size
         if (size > MAX_REMOTE_ROW_BYTES or rows > MAX_REMOTE_ROWS
                 or result_bytes > MAX_REMOTE_RESULT_BYTES):
-            raise sqlite3.OperationalError('Remote journal materialization budget exceeded')
+            raise ReadBudgetExceeded('Remote journal materialization budget exceeded')
         return row
 
+    exhausted_budget = False
+
     def exhausted():
-        nonlocal steps
+        nonlocal steps, exhausted_budget
         steps += PROGRESS_STEPS
-        return steps >= MAX_VM_STEPS or monotonic() - started >= QUERY_SECONDS
+        exhausted_budget = steps >= MAX_VM_STEPS or monotonic() - started >= QUERY_SECONDS
+        return exhausted_budget
 
     try:
         if remote:
@@ -53,10 +60,15 @@ handler. No persistent PRAGMAs, migrations, journal-mode changes or writes.
             db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_REMOTE_ROW_BYTES)
             db.row_factory = bounded_row
             db.set_progress_handler(exhausted, PROGRESS_STEPS)
-        yield db
+        try:
+            yield db
+        except sqlite3.Error as exc:
+            if remote and getattr(exc, "sqlite_errorcode", None) == sqlite3.SQLITE_INTERRUPT and exhausted_budget:
+                raise ReadBudgetExceeded("Remote journal read budget exceeded") from exc
+            raise
         # Short statements may never invoke a progress callback. Do not return
         # successful results after the connection's elapsed budget was exceeded.
         if remote and monotonic() - started >= QUERY_SECONDS:
-            raise sqlite3.OperationalError('Remote journal read budget exceeded')
+            raise ReadBudgetExceeded('Remote journal read budget exceeded')
     finally:
         db.close()

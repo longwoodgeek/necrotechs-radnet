@@ -10,7 +10,7 @@ import unicodedata
 from .colors import colorize_status
 from .version import VERSION
 from .text_policy import display_text, RAW_FIELD_LIMIT, UNSAFE_CATEGORIES
-from .sqlite_read import read_connection
+from .sqlite_read import ReadBudgetExceeded, read_connection
 
 BANNER = """+----------------------------------------------+
 |          N E C R O T E C H S                 |
@@ -104,6 +104,8 @@ def station_status(db_path, policy=None, *, remote_read=False):
                     error = None
                     journal_status = ("Journal: readable; stored event hash and structure checks passed "
                                       "(records not listed here; authenticity not verified)")
+        except ReadBudgetExceeded:
+            error = "Journal unavailable for full remote inspection. Read limit reached. Integrity unverified."
         except JournalError:
             error = "Journal schema unrecognized; writes disabled. Preserve the original for review."
         except (sqlite3.Error, OSError):
