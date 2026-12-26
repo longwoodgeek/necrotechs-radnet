@@ -15,6 +15,9 @@
 
   *Before building the treasure room, make sure the damn locks work.*
 
+- **An inability to verify authority must prevent its exercise without automatically destroying the evidence of its existence.** Deny the operation. A temporary failure cannot renew a session or substitute for a fresh check.
+- **Expiration ends authority. It does not end accountability.** Preserve the original grant and its expiry. Record later findings separately, with their sources and dates. A later finding cannot revive a grant.
+
 ## AI collaboration disclosure
 
 These public documents were prepared with AI assistance using a human operator's firsthand reports and private test records. AI assistance is disclosed rather than hidden. Experimental software is never presented as hardware-validated without an actual test. Respectful disagreement about AI use is welcome; harassment is not.
