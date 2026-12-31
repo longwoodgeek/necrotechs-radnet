@@ -7,7 +7,7 @@
 
 ## How to use this document
 
-This is a structured backlog of open design, governance, hardware, and operational decisions facing RadNet. Pick any item by ID (`D-01` through `D-16`) when ready to work through it, record the decision in the appropriate ARC document, and update its status here.
+This is a structured backlog of open design, governance, hardware, and operational decisions facing RadNet. Pick any item by ID (`D-01` through `D-17`) when ready to work through it, record the decision in the appropriate ARC document, and update its status here.
 
 For door games, *Worlds Beyond*, and wandering Goose `-1` design topics, see the companion backlog in [`docs/game-discussions-to-have.md`](game-discussions-to-have.md) (`G-01`–`G-10`).
 
@@ -31,6 +31,7 @@ For door games, *Worlds Beyond*, and wandering Goose `-1` design topics, see the
 | D-14 | Multi-platform hardware qualification matrix, packaging & doc index | Qualification / DX | Medium — T5 readiness | PR #13, `docs/engineering-charter.md`, `README.md` |
 | D-15 | Merging `feature/authenticated-sessions` & Alpha readiness gate | Release / Branching | Medium — Branch convergence | PRs #13–#15, `feature/authenticated-sessions` |
 | D-16 | SentinelLink Format Book: compact wire format, dictionaries & decodability | Protocol / LoRa | Medium — Before wire/interpreter implementation | Dec 7 design notes, Bubble POP (`docs/git-r-done`), `NecroTechs-Protocols` |
+| D-17 | Progressive LoRa imaging: on-demand maps, QSL of the Day & restricted SAR photos | RF / Imaging / SAR | Medium — Future media & EmComm research | `D-13`, `D-16`, `PRT-001`–`PRT-019`, `docs/radio-and-regulatory-notes.md` |
 
 ---
 
@@ -162,3 +163,15 @@ For door games, *Worlds Beyond*, and wandering Goose `-1` design topics, see the
   3. **Backward compatibility & namespaces:** Append-only immutable IDs per dictionary edition; 1-bit `must-understand` vs. `safe-to-skip` criticality flag on extensions (failing closed on unknown critical `Emergency` fields); separate `(namespace_id, version)` scoping for fast-churning `Organization` and `Convention` dictionaries; lazy capability announcement in beacons with cold-start fallback to `Core v1 + Emergency v1`.
   4. **Long-term independent decodability:** Pin every dictionary table as canonical text/JSON/Markdown with SHA-256 digests ("Rosetta Stone" snapshots bundled with archival exports alongside raw wire bytes or disassembly); keep declarative presentation tokens layered cleanly outside semantic data; publish a shared language-agnostic Golden Test Vector corpus (`wire hex ↔ canonical JSON ↔ canonical disassembly`, plus malformed/adversarial reject vectors) so Python, C/C++, and future independent decoders prove bit-for-bit equivalence.
 - **Decision needed:** Freeze the fixed outer relay envelope, `Core v1` primitive set, criticality/canonicalization rules, dictionary versioning/namespace policy, and initial Golden Corpus before assigning concrete opcode numbers or starting interpreter implementation.
+
+### D-17 — Progressive LoRa imaging: on-demand maps, QSL of the Day, and restricted SAR photos
+- **Context:** Rather than sending digitized analog SSTV audio tones over LoRa, digital slow-scan / progressive packetized imaging (SSDV-style ~200–256 B FEC-protected chunks) makes low-bandwidth (~3 Kb/s) RF image delivery practical and resilient to packet loss. Three high-value workflows emerged from December 31 design discussions:
+  1. **On-demand map requests from the RadNet main menu:** Callers request weather radar snapshots or topographic map tiles on demand—plus ultra-compact (<200 B) Format Book overlays (pins, search grids, tracks, weather polygons) rendered over pre-cached local offline topo tiles.
+  2. **Community "QSL of the Day" broadcast:** Users submit a QSL image through the website, and once approved, the permanent RadNet station broadcasts it over RF so nearby operators can tune in and watch it decode progressively line-by-line.
+  3. **Restricted SAR identification photos:** Sending compact (~3–6 KB, ~10–18 s over LoRa) progressive photos of lost, found, or unconscious individuals from cellular dead zones to Incident Command.
+- **Why it matters:** Unites genuine field utility (weather radar, topo maps, SAR) with community fun (visual QSL beacons) on one shared packetized engine that rides cleanly over Persistent Resumable Transfers (`PRT-001`–`PRT-019`)—allowing EmComm text alerts to preempt an image mid-stream without losing already-received blocks.
+- **Key design questions / guardrails:**
+  1. **Strict public vs. restricted lane separation:** Weather maps, topo tiles, and approved QSL of the Day images belong on an unencrypted public lane (usable on Part 15 ISM and, with proper station ID, Part 97 amateur bands). Identifying photos of lost, found, or unconscious people are sensitive PII/SAR data and **must never be broadcast in the clear or sent over Part 97 amateur bands**—they require end-to-end encrypted point-to-point transport (Part 15 ISM / Reticulum / authorized channels), explicit A2 authorization, immediate Bubble POP relay reclamation, and restricted non-public storage with short retention (never appended to a public BBS journal).
+  2. **Encoding & airtime fairness:** Use 4–16 color indexed/palette tiles (2–5 KB) or <200 B Format Book overlays for sharp maps/radar without JPEG ringing, and SSDV-style progressive FEC packets for photos; enforce Part 15 dwell-time / channel-fairness pacing so scheduled QSL broadcasts never crowd out interactive callers or emergency traffic.
+  3. **Website-to-RF moderation boundary:** Any website-submitted "QSL of the Day" must pass explicit human/SysOp review, metadata stripping (EXIF/GPS removal), and bounded transcoding before reaching the RF transmitter—inheriting PR #12 host protections with zero direct web-to-RF execution.
+- **Decision needed:** Confirm the public vs. encrypted-SAR two-lane boundary, choose the progressive packet format (SSDV vs. Format Book image framing over `PRT`), define main-menu map-request UX and offline base-tile caching, and specify the moderation/sanitization pipeline for QSL of the Day broadcasts.
